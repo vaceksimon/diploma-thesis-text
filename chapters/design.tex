@@ -21,7 +21,8 @@ satisfiability. The design discussed in this chapter should be seen as a foundat
 either as a learning resource or as a baseline for further optimizations.
 
 
-\section{Historical context}
+%\section{Historical context}
+\paragraph{Historical context}
 \label{chap:design:history}
 Several times in this text, a paper \cite{bfs-bdd} by Ochi, H., Yasuoka, K., and Yajima, S. was cited. The name would
 suggest it could provide a solid foundation for this work. However, it was published in 1993, so the problem it
@@ -35,19 +36,22 @@ In today's age, even low-end personal laptops have at least 4 GB of RAM, let alo
 BDD computations, which are equipped with hundreds of GB of main memory. Although memory consumption concerns are not
 frequently addressed at this time, the principles of breadth-first execution have not changed.
 
+% TODO: Maybe relevant:
+% Sølvsten, Steffan Christ, et al. "Adiar binary decision diagrams in external memory." International Conference on Tools and Algorithms for the Construction and Analysis of Systems. Cham: Springer International Publishing, 2022.
+
 
 \section{General ideas}
 \label{chap:design:general}
 
-The very first design decision was to choose the type of BDD representation --- split or shared\footnote{The
-definition is covered in Section \ref{chap:other-impls:oxidd}.}. Since memory optimizations are taken into
-consideration, but not the main focus of the work, the shared representation is the more reasonable choice for its
-memory savings, and its implementation is relatively easy.
+The very first design decision was to choose the type of BDD representation --- split or shared (see
+Section~\ref{chap:other-impls:oxidd}). Since memory optimizations are taken into consideration, but not the main
+focus of the work, the shared representation is the more reasonable choice for its memory savings, and its
+implementation is not particularly difficult.
 
 The cornerstone of all data structures is the representation of BDD primitives, such as a Node. Listing
-\ref{lst:key-definitions} depicts structures \texttt{NodeId}, \texttt{Variable}, and \texttt{Node}. For simplicity's
-sake, the visibility modifiers and attribute macros are omitted. This representation is inspired by the LibBDD
-\footnote{\url{https://github.com/sybila/biodivine-lib-bdd}} library.
+\ref{lst:key-definitions} depicts structures \texttt{NodeId}, \texttt{Variable}, and \texttt{Node}. For
+simplicity's sake, the visibility modifiers and attribute macros are omitted. This representation is inspired by
+the LibBDD \footnote{\url{https://github.com/sybila/biodivine-lib-bdd}} library.
 
 \begin{listing}[htbp]
     \caption{Definitions of the key types --- \texttt{NodeId}, \texttt{Variable}, and \texttt{Node}.}
@@ -65,21 +69,179 @@ sake, the visibility modifiers and attribute macros are omitted. This representa
 
 Each node has an assigned variable and references to its successors (hereafter referred to as children). Rather than
 direct references, these identifiers act as keys into the library's node hash map. You may notice that
-\texttt{NodeId} and \texttt{Variable} use the \texttt{struct} keyword instead of \texttt{type}. This pattern,
-called Newtype, is useful because the new type can expose a public API that is different from the API of the
-private inner type \cite[ch. 20]{rust-book}.
+\texttt{NodeId} and \texttt{Variable} use the \texttt{struct} keyword instead of \texttt{type}. This pattern, called
+Newtype, offers the benefit that the new type can expose a public API that is different from the API of the private
+inner type \cite[ch. 20]{rust-book}.
 
-- representation of the BDD
+The representation of a BDD, or rather a collection of BDDs, is contained in a structure \texttt{Bdd} (Listing
+\ref{lst:bdd-definition}). This type is similar to OxiDD's \texttt{Manager} (Listing \ref{lst:manager-struct}), but
+it does not keep track of used variables. Nor does it remember the root nodes of each contained BDD, so it is up to
+the user to maintain the root node IDs. It has two hash table fields: \texttt{nodes}, which is the node storage,
+and its counterpart, \texttt{node\_table}. The latter is essentially its copy with its keys and values swapped. This
+is used later for the \texttt{apply} processing, \ref{chap:design:apply}.
 
-- BFS - we need a queue and hashtable, justify using crossbeam-queue and DashMap
+\begin{listing}[htbp]
+    \caption{Definition of the \texttt{Bdd} data structure.}
+    \label{lst:bdd-definition}
+    \begin{minted}{rust}
+    struct Bdd {
+        nodes: DashMap<NodeId, Node>,
+        node_table: DashMap<Node, NodeId>,
+    }
+    \end{minted}
+\end{listing}
 
-- General overview was covered in \ref{chap:bdd:apply:iterative}
+\paragraph{Concurrent hash map implementation}
+% TODO: Maybe this should be a subsection discussing selection of concurrent hashmap implementation.
+The two fields are not hash tables from the standard library, but a \texttt{DashMap}, an implementation of a
+concurrent associative array/hashmap in Rust, from the dashmap crate
+\footnote{\url{https://crates.io/crates/dashmap}}. At the time of writing this text, this library is at the latest
+version 6.2.1; it has reached 4200 GitHub stars and 473.2 million all-time downloads. Its popularity, performance,
+and motivation to mimic the API of \texttt{std::collections::HashMap} are why it was chosen as a hash map
+implementation for our designed library.
 
-- for apply, just a single operation is needed - logical and. Other operations should be farely trivial to implement
 
-- The termination detection for generating tasks
+\subsection{Apply}
+\label{chap:design:apply}
+
+In this section, we will revisit and expand the brief design of an iterative BFS \texttt{apply} covered in
+Section~\ref{chap:bdd:apply:iterative}. As already covered, the process is split into the expansion phase and
+reduction phase. During the expansion phase, the diagram is traversed top-down to generate tasks. Each task is a
+pair of nodes from both BDDs. 
+
+\subsection{Expansion phase}
+\label{chap:design:expansion-phase}
+
+In iterative DFS, the flow is controlled by a stack. Iterative DFS controls execution using a stack, pushing new
+tasks and popping them for processing until the stack is empty. In BFS, the stack is replaced with a queue, but
+the rest remains essentially the same. This works only if executed by a single thread because the data structure,
+for now, let's call it a task list, being empty is no longer a valid termination condition. In a concurrent
+setting, the task list can be emptied mid-operation, for example, in the very beginning when the first task is
+removed for processing.
+
+Both Sylvan and OxiDD use a work-stealing architecture to fairly distribute tasks among all worker threads. In our
+design, we decided to use a queue in shared state, available to all threads at all times. Threads add new tasks to
+this queue and take them from there. If there are no tasks in the queue, the threads need to wait for new work to
+be created.
+
+An important detail is that two sets of tasks are being created. One set consists of expansion tasks, and the
+other consists of reduction tasks. The expansion task queue controls the expansion phase in a top-down manner. The
+reduction task list is the input for the second phase for constructing the resulting BDD. To compute a new node,
+its low and high children must be known. That is why the reduction phase performs a bottom-up traversal;
+therefore, having the BDD split by level is beneficial. Or more precisely, have the reduction task list ordered by
+variable, level by level. This is achieved by using a hash table, with the variable as the key and the task as the
+value.
+
+For better readability, the expansion phase is split into two algorithms. Algorithm~\ref{alg:design:expand} shows
+the high-level wrapper of the algorithm spawning the worker threads, while
+Algorithm~\ref{alg:design:worker-expand} contains the steps performed by each individual worker. At the beginning,
+the first task, the root nodes of BDD $a$ and BDD $b$ are pushed onto the \texttt{expand\_tasks}
+queue (Line~\ref{alg:design:expand:first-push}). The number of threads that are going to perform \texttt{apply} is
+given by a parameter, and in a for loop on Line~\ref{alg:design:expand:spawn-threads}, this many threads are
+spawned. Each is given one function to execute, the \texttt{worker\_expand} of
+Algorithm~\ref{alg:design:worker-expand}.
+
+\algblockdefx[Spawn]{Spawn}{EndSpawn}{\textbf{spawn thread}}{\textbf{end spawn}}
+\begin{algorithm}
+    \caption{Expand}\label{alg:design:expand}
+    \begin{algorithmic}[1]
+        \Require $node\_a$ a root node of BDD $a$
+        \Require $node\_b$ a root node of BDD $b$
+        \Require $workers\_total$ a number of worker threads to execute tasks
+        \Ensure $reduce\_tasks$ a hash map of reduction tasks
+        \Function{expand}{$node\_a, node\_b, workers\_total$}
+            \State $expand\_tasks.push(node\_a, node\_b)$ \label{alg:design:expand:first-push}
+            \For{$i \gets 1$ \textbf{to} $workers\_total$} \label{alg:design:expand:spawn-threads}
+                \Spawn
+                    \State \Call{$worker\_expand$}{$expand\_tasks, reduce\_tasks$}
+                \EndSpawn
+            \EndFor
+            \State \Return $reduce\_tasks$
+        \EndFunction
+    \end{algorithmic}
+\end{algorithm}
+
+A simplified version of the worker job from Algorithm~\ref{alg:design:worker-expand} loops indefinitely until a
+flag \texttt{done} is set to \texttt{true} (Line~\ref{alg:design:worker-expand:termination}). The full definition
+of termination detection is covered in Section~\ref{chap:impl:termination-detection}. Only a few adjustments are
+made to the core algorithm from Section~\ref{chap:bdd:apply}.
+
+Once the next traversal steps are determined, the current task is added to \texttt{reduce\_tasks}
+(Line~\ref{alg:design:worker-expand:reduce-insert}). Because the reduction phase constructs the final BDD bottom
+up, each entry maps a branching variable to both the current task and its two successor tasks so their resulting
+subgraphs can be linked later. Thus, the same node pairs pushed onto \texttt{expand\_tasks} on
+Lines~\ref{alg:design:worker-expand:expand-low-task}~and~\ref{alg:design:worker-expand:expand-high-task} are also
+stored in \texttt{reduce\_tasks} as part of the entry's value on
+Line~\ref{alg:design:worker-expand:reduce-insert}. In short, to construct a node that does not yet exist, we must
+record references to its uncreated child nodes. Terminal nodes do not have a variable assigned, nor any
+successors, and so on Line~\ref{alg:design:worker-expand:terminals}, these values have the special constant values
+\texttt{TERM\_VAR} and \texttt{TERM\_SUCC}.
+
+You may notice that the \texttt{insert} function returns a value that is stored in the \texttt{inserted} variable
+on Line~\ref{alg:design:worker-expand:reduce-insert}. Because \texttt{reduce\_tasks} is a hash table, it stores
+only one entry per key. If there already is an entry for the given key, the \texttt{insert} operation returns
+\texttt{false}. This means the task was expanded before, and therefore expanding its successors would create
+duplicate expansion tasks and waste computation time. For this reason, we skip adding the successor tasks to the
+\texttt{expand\_tasks} queue in the condition on Line~\ref{alg:design:worker-expand:skip-duplicate-succesors}.
+
+\begin{algorithm}
+    \caption{Expand - worker job}\label{alg:design:worker-expand}
+    \begin{algorithmic}[1]
+        \Procedure{$worker\_expand$}{$expand\_tasks, reduce\_task$}
+            \Loop
+                \If{$done$} \label{alg:design:worker-expand:termination}
+                    \State \textbf{break}
+                \EndIf
+                \State $(node\_a, node\_b) \gets expand\_tasks.pop()$
+                \State $task \gets (node\_a, node\_b)$
+                \If{$node\_a$ is terminal AND $node\_b$ is terminal}
+                    \State $reduce\_tasks.insert(TERM\_VAR, task, TERM\_SUCC)$
+                    \label{alg:design:worker-expand:terminals}
+                    \State \textbf{continue}
+                \EndIf
+                \State $v \gets min(var(node\_a), var(node\_b))$
+                \If{$var(node\_a) = v$}
+                    \State $(low\_a, high\_a) \gets (low(node\_a), high(node\_a))$
+                \Else
+                    \State $(low\_a, high\_a) \gets (node\_a, node\_a)$
+                \EndIf
+                \If{$var(node\_b) = v$}
+                    \State $(low\_b, high\_b) \gets (low(node\_b), high(node\_b))$
+                \Else
+                    \State $(low\_b, high\_b) \gets (node\_b, node\_b)$
+                \EndIf
+                \State $low\_task \gets (low\_a, low\_b)$
+                \State $high\_task \gets (high\_a, high\_b)$
+                \State $successors \gets (low\_task, high\_task)$
+                \State $inserted \gets reduce\_tasks.insert(v, task, successors)$
+                \label{alg:design:worker-expand:reduce-insert}
+                \If{$!inserted$} \label{alg:design:worker-expand:skip-duplicate-succesors}
+                    \State \textbf{continue}
+                \EndIf
+                \State $expand\_tasks.push(low\_task)$ \label{alg:design:worker-expand:expand-low-task}
+                \State $expand\_tasks.push(high\_task)$ \label{alg:design:worker-expand:expand-high-task}
+            \EndLoop
+        \EndProcedure
+    \end{algorithmic}
+\end{algorithm}
+
+\paragraph{Concurrent queue}
+We mentioned that a queue is used to store the expansion tasks. This ensures BFS execution, but it is not strictly
+BFS. In BFS, the diagram nodes are traversed level-by-level, starting with the leftmost node, and the next node is
+either its rightmost neighbor or the leftmost node of the next level. Because the BDDs are traversed in parallel,
+this introduces a degree of nondeterminism. This neighboring-visit rule is not guaranteed, and enforcing it would
+provide no benefit. As the concrete queue implementation, we use \texttt{SegQueue} from the
+\texttt{crossbeam-queue} crate\footnote{\url{https://crates.io/crates/crossbeam-queue}}. It provides an unbounded,
+lock-free multi-producer, multi-consumer (MPMC) queue that fits our workload, where multiple worker threads
+concurrently pop tasks and enqueue newly spawned sub-tasks without knowing the maximum frontier size in advance.
+
+\subsection{Reduction phase}
+\label{chap:design:reduction-phase}
+
+
+- for apply, just a single operation is needed - logical and. Other operations should be fairly trivial to implement
 
 - Identifying tasks after deduplication
 
-- ensure node - two maps that are basically identical, but key,value are swapped
+- ensure node
 

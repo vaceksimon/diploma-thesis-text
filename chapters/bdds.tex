@@ -226,7 +226,7 @@ node pairs of both BDDs are assigned, the $apply$ function is called recursively
 
 Once both the low and high successors are known, the new resulting node can be created. To keep the resulting BDD
 still reduced, redundant and duplicate nodes need to be eliminated. The $if$ statement on line
-$\ref{alg:apply:redundancy-check}$ enforces the redundancy rule. The function $ensure\_node$ called on line
+\ref{alg:apply:redundancy-check} enforces the redundancy rule. The function $ensure\_node$ called on line
 \ref{alg:apply:ensure-node} serves two purposes:
 \begin{itemize}
     \item Create a new node for the given variable $v$, low successor $l$ and high successor $h$
@@ -271,7 +271,7 @@ in reverse order of their creation. This phase is similar to the $apply$ operati
 stage, we must ensure that the node relationships are correctly aligned with the tasks that were rid of duplicities
 in the previous step.
 
-Further details are covered in Chapter \ref{chap:design}. It is clear that BFS introduces new complexity to the
+Further details are covered in Chapter \ref{chap:design:apply}. It is clear that BFS introduces new complexity to the
 operation. At the same time, it could benefit from parallel execution, in which multiple tasks are generated and
 processed by multiple worker threads simultaneously. Since the algorithm now traverses the graph twice, it is
 expected to perform worse than DFS implementations, but for certain inputs, this implementation might scale better.

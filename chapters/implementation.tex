@@ -2,12 +2,22 @@
 \label{chap:impl}
 \label{chap:impl:termination-detection}
 
+- for apply, just a single operation is needed - logical and. Other operations should be fairly trivial to implement
+
+- transformation of the reduce task map into a queue of reduce tasks
+\label{chap:impl:task-transformation}
+
 - testing - using libbdd and conversions
 
-- ID manipulation - deterministic UUIDs x using u32 would save memory
+- ID manipulation - deterministic created from TaskId
+\label{chap:impl:task-id-creation}
 
-- transformation of generated tasks before processing them - from map to queues
+- UUIDs x using u32 would save memory
 
 - the pool for results which is not cleared until the end
+
+- retrieving the root from results
+
+- ensure node and the node\_table
 
 - benchmarking maybe?

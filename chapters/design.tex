@@ -1,11 +1,12 @@
 \chapter{Design}
 \label{chap:design}
 
-In the previous chapter, we covered two BDD libraries that utilize parallelism in the \texttt{apply} operation (described in detail in Section \ref{chap:bdd:apply}). We focused mainly on the OxiDD framework. This is mainly due
-to its implementation in the Rust programming language, its inspiration from Sylvan, and how relatively new it is. In
-this chapter, we will go through the design of a BDD library that uses breadth-first-search parallelism. However, the
-scope of this library is focused on \texttt{apply} and its scalability. Therefore, the product should not be a
-full-fledged user-facing library, but should satisfy the following requirements:
+In the previous chapter, we covered two BDD libraries that utilize parallelism in the \texttt{apply} operation
+(described in detail in Section \ref{chap:bdd:apply}). We focused mainly on the OxiDD framework. This is mainly due
+to its implementation in the Rust programming language, its inspiration from Sylvan, and how relatively new it is.
+In this chapter, we will go through the design of a BDD library that uses breadth-first-search parallelism.
+However, the scope of this library is focused on \texttt{apply} and its scalability. Therefore, the product should
+not be a full-fledged user-facing library, but should satisfy the following requirements:
 
 \begin{itemize}
     \item The \texttt{apply} operation distributes the work among multiple worker threads in a breadth-first-search
@@ -24,17 +25,17 @@ either as a learning resource or as a baseline for further optimizations.
 %\section{Historical context}
 \paragraph{Historical context}
 \label{chap:design:history}
-Several times in this text, a paper \cite{bfs-bdd} by Ochi, H., Yasuoka, K., and Yajima, S. was cited. The name would
-suggest it could provide a solid foundation for this work. However, it was published in 1993, so the problem it
-solved was memory capacity. Large BDDs had difficulty fitting in main memory (commonly referred to as RAM). The paper
-specifically mentions the Sun SPARCstation 10 workstation, which had 64 MB of RAM. The researchers proposed a 1 GB
-virtual space that combined RAM with secondary storage on a 1 GB hard disk drive. Their solution lies in organizing
-all nodes and hash tables strictly by variable level in contiguous blocks on disk. The nodes in the same level are
-loaded from disk to main memory, processed, and written back to disk \cite{bfs-bdd}.
+Several times in this text, a paper \cite{bfs-bdd} by Ochi, H., Yasuoka, K., and Yajima, S. was cited. The name
+would suggest it could provide a solid foundation for this work. However, it was published in 1993, so the problem
+it solved was memory capacity. Large BDDs had difficulty fitting in main memory (commonly referred to as RAM). The
+paper specifically mentions the Sun SPARCstation 10 workstation, which had 64 MB of RAM. The researchers proposed
+a 1 GB virtual space that combined RAM with secondary storage on a 1 GB hard disk drive. Their solution lies in
+organizing all nodes and hash tables strictly by variable level in contiguous blocks on disk. The nodes in the
+same level are loaded from disk to main memory, processed, and written back to disk \cite{bfs-bdd}.
 
-In today's age, even low-end personal laptops have at least 4 GB of RAM, let alone professional workstations used for
-BDD computations, which are equipped with hundreds of GB of main memory. Although memory consumption concerns are not
-frequently addressed at this time, the principles of breadth-first execution have not changed.
+In today's age, even low-end personal laptops have at least 4 GB of RAM, let alone professional workstations used
+for BDD computations, which are equipped with hundreds of GB of main memory. Although memory consumption concerns
+are not frequently addressed at this time, the principles of breadth-first execution have not changed.
 
 % TODO: Maybe relevant:
 % Sølvsten, Steffan Christ, et al. "Adiar binary decision diagrams in external memory." International Conference on Tools and Algorithms for the Construction and Analysis of Systems. Cham: Springer International Publishing, 2022.
@@ -57,51 +58,50 @@ the LibBDD \footnote{\url{https://github.com/sybila/biodivine-lib-bdd}} library.
     \caption{Definitions of the key types --- \texttt{NodeId}, \texttt{Variable}, and \texttt{Node}.}
     \label{lst:key-definitions}
     \begin{minted}{rust}
-    struct NodeId(Uuid);
-    struct Variable(u32);
-    struct Node {
-        variable: Variable,
-        low_child: NodeId,
-        high_child: NodeId,
-    }
+struct NodeId(Uuid);
+struct Variable(u32);
+struct Node {
+    variable: Variable,
+    low_child: NodeId,
+    high_child: NodeId,
+}
     \end{minted}
 \end{listing}
 
-Each node has an assigned variable and references to its successors (hereafter referred to as children). Rather than
-direct references, these identifiers act as keys into the library's node hash map. You may notice that
-\texttt{NodeId} and \texttt{Variable} use the \texttt{struct} keyword instead of \texttt{type}. This pattern, called
-Newtype, offers the benefit that the new type can expose a public API that is different from the API of the private
-inner type \cite[ch. 20]{rust-book}.
+Each node has an assigned variable and references to its successors (hereafter referred to as children). Rather
+than direct references, these identifiers act as keys into the library's node hash map. You may notice that
+\texttt{NodeId} and \texttt{Variable} use the \texttt{struct} keyword instead of \texttt{type}. This pattern,
+called Newtype, offers the benefit that the new type can expose a public API that is different from the API of the
+private inner type \cite[ch. 20]{rust-book}.
 
 The representation of a BDD, or rather a collection of BDDs, is contained in a structure \texttt{Bdd} (Listing
 \ref{lst:bdd-definition}). This type is similar to OxiDD's \texttt{Manager} (Listing \ref{lst:manager-struct}), but
 it does not keep track of used variables. Nor does it remember the root nodes of each contained BDD, so it is up to
 the user to maintain the root node IDs. It has two hash table fields: \texttt{nodes}, which is the node storage,
-and its counterpart, \texttt{node\_table}. The latter is essentially its copy with its keys and values swapped. This
-is used later for the \texttt{apply} processing, \ref{chap:design:apply}.
+and its counterpart, \texttt{node\_table}. The latter is essentially its copy with its keys and values swapped.
+This is used later for the \texttt{apply} processing, \ref{chap:design:apply}.
 
 \begin{listing}[htbp]
     \caption{Definition of the \texttt{Bdd} data structure.}
     \label{lst:bdd-definition}
     \begin{minted}{rust}
-    struct Bdd {
-        nodes: DashMap<NodeId, Node>,
-        node_table: DashMap<Node, NodeId>,
-    }
+struct Bdd {
+    nodes: DashMap<NodeId, Node>,
+    node_table: DashMap<Node, NodeId>,
+}
     \end{minted}
 \end{listing}
 
-\paragraph{Concurrent hash map implementation}
-% TODO: Maybe this should be a subsection discussing selection of concurrent hashmap implementation.
-The two fields are not hash tables from the standard library, but a \texttt{DashMap}, an implementation of a
-concurrent associative array/hashmap in Rust, from the dashmap crate
-\footnote{\url{https://crates.io/crates/dashmap}}. At the time of writing this text, this library is at the latest
-version 6.2.1; it has reached 4200 GitHub stars and 473.2 million all-time downloads. Its popularity, performance,
-and motivation to mimic the API of \texttt{std::collections::HashMap} are why it was chosen as a hash map
-implementation for our designed library.
+\paragraph{Concurrent hash table}
+Instead of the standard library's \texttt{HashMap}, these two fields use \texttt{DashMap} from the
+\texttt{dashmap} crate\footnote{\url{https://crates.io/crates/dashmap}}, a concurrent associative array for Rust.
+Internally, \texttt{DashMap} partitions the table into independently locked shards, allowing multiple worker
+threads to perform concurrent lookups and insertions without contending on a single global lock. Combined with an
+API that closely mirrors \texttt{std::collections::HashMap}, it provides a straightforward drop-in replacement for
+thread-safe node storage and memoization.
 
 
-\subsection{Apply}
+\section{Apply}
 \label{chap:design:apply}
 
 In this section, we will revisit and expand the brief design of an iterative BFS \texttt{apply} covered in
@@ -142,7 +142,7 @@ spawned. Each is given one function to execute, the \texttt{worker\_expand} of
 Algorithm~\ref{alg:design:worker-expand}.
 
 \algblockdefx[Spawn]{Spawn}{EndSpawn}{\textbf{spawn thread}}{\textbf{end spawn}}
-\begin{algorithm}
+\begin{algorithm}[htbp]
     \caption{Expand}\label{alg:design:expand}
     \begin{algorithmic}[1]
         \Require $node\_a$ a root node of BDD $a$
@@ -172,19 +172,13 @@ up, each entry maps a branching variable to both the current task and its two su
 subgraphs can be linked later. Thus, the same node pairs pushed onto \texttt{expand\_tasks} on
 Lines~\ref{alg:design:worker-expand:expand-low-task}~and~\ref{alg:design:worker-expand:expand-high-task} are also
 stored in \texttt{reduce\_tasks} as part of the entry's value on
-Line~\ref{alg:design:worker-expand:reduce-insert}. In short, to construct a node that does not yet exist, we must
-record references to its uncreated child nodes. Terminal nodes do not have a variable assigned, nor any
+Line~\ref{alg:design:worker-expand:reduce-insert}. In practice, the entry is another nested hash table, with the
+key being the task and its value a pair of successor tasks. In short, to construct a node that does not yet exist,
+we must record references to its uncreated child nodes. Terminal nodes do not have a variable assigned, nor any
 successors, and so on Line~\ref{alg:design:worker-expand:terminals}, these values have the special constant values
 \texttt{TERM\_VAR} and \texttt{TERM\_SUCC}.
 
-You may notice that the \texttt{insert} function returns a value that is stored in the \texttt{inserted} variable
-on Line~\ref{alg:design:worker-expand:reduce-insert}. Because \texttt{reduce\_tasks} is a hash table, it stores
-only one entry per key. If there already is an entry for the given key, the \texttt{insert} operation returns
-\texttt{false}. This means the task was expanded before, and therefore expanding its successors would create
-duplicate expansion tasks and waste computation time. For this reason, we skip adding the successor tasks to the
-\texttt{expand\_tasks} queue in the condition on Line~\ref{alg:design:worker-expand:skip-duplicate-succesors}.
-
-\begin{algorithm}
+\begin{algorithm}[htbp]
     \caption{Expand - worker job}\label{alg:design:worker-expand}
     \begin{algorithmic}[1]
         \Procedure{$worker\_expand$}{$expand\_tasks, reduce\_task$}
@@ -225,6 +219,13 @@ duplicate expansion tasks and waste computation time. For this reason, we skip a
     \end{algorithmic}
 \end{algorithm}
 
+You may notice that the \texttt{insert} function returns a value that is stored in the \texttt{inserted} variable
+on Line~\ref{alg:design:worker-expand:reduce-insert}. Because \texttt{reduce\_tasks} is a hash table, it stores
+only one entry per key. If there already is an entry for the given key, the \texttt{insert} operation returns
+\texttt{false}. This means the task was expanded before, and therefore expanding its successors would create
+duplicate expansion tasks and waste computation time. For this reason, we skip adding the successor tasks to the
+\texttt{expand\_tasks} queue in the condition on Line~\ref{alg:design:worker-expand:skip-duplicate-succesors}.
+
 \paragraph{Concurrent queue}
 We mentioned that a queue is used to store the expansion tasks. This ensures BFS execution, but it is not strictly
 BFS. In BFS, the diagram nodes are traversed level-by-level, starting with the leftmost node, and the next node is
@@ -238,10 +239,89 @@ concurrently pop tasks and enqueue newly spawned sub-tasks without knowing the m
 \subsection{Reduction phase}
 \label{chap:design:reduction-phase}
 
+The expansion phase produced a task list that serves as input to the reduction phase. The task list is represented
+as a hash table with an entry per each variable level. Each entry is a nested hash table with a pair of a task and
+its successor tasks, as briefly mentioned above. This nested hash table ensured that no duplicate tasks were
+created. However, for the reduction phase, a hash table representation is too complicated, since to retrieve a
+value we would need to know the key. For this reason, the hash tables are replaced with nested queues. The top
+level queue contains a pair consisting of a variable and an inner queue. The inner queue contains pairs of tasks
+and their successor tasks (but because the algorithm works bottom-up, the successor tasks were processed before
+the current tasks, so a more accurate term is successor results). The details of the task list transformation are
+covered in Section~\ref{chap:impl:task-transformation}.
 
-- for apply, just a single operation is needed - logical and. Other operations should be fairly trivial to implement
+Termination detection and synchronization between threads are much simpler during reduction because the task queue
+is finite, so the process continues until all queues are emptied. Algorithm~\ref{alg:design:reduce} removes the
+first item of the queue representing the level. Line~\ref{alg:design:reduce:pop} yields a variable of the given
+level and tasks to reduce. Just like in Algorithm~\ref{alg:design:expand}, a \texttt{workers\_total} number of
+threads is spawned, and each is given the current level's variable, task queue, and the boolean operation applied
+to the two BDDs. After the queues are emptied, the root node of the constructed BDD is returned on
+Line~\ref{alg:design:reduce:return-root} and \texttt{apply} is finished. Algorithm~\ref{alg:design:worker-reduce}
+describes the core of the algorithm performed by each thread called on Line~\ref{alg:design:reduce:worker-job}.
 
-- Identifying tasks after deduplication
+\begin{algorithm}[htbp]
+    \caption{Reduce}\label{alg:design:reduce}
+    \begin{algorithmic}[1]
+        \Require $op$ a Boolean operation
+        \Require $tasks$ a queue of tasks split level by level
+        \Require $node\_a$ a root node of BDD $a$
+        \Require $node\_b$ a root node of BDD $b$
+        \Require $workers\_total$ a number of worker threads to execute tasks
+        \Ensure $new\_root$ a root node of the resulting BDD
+        \Function{reduce}{$tasks, node\_a, node\_b, workers\_total$}
+            \While{$!tasks.empty()$}
+                \State $(variable, task\_queue) \gets tasks.pop()$ \label{alg:design:reduce:pop}
+                \For{$i \gets 1$ \textbf{to} $workers\_total$}
+                    \Spawn
+                        \State \Call{$worker\_reduce$}{$op, variable, task\_queue$}
+                        \label{alg:design:reduce:worker-job}
+                    \EndSpawn
+                \EndFor
+            \EndWhile
+            \State \Return $new\_root$ \label{alg:design:reduce:return-root}
+        \EndFunction
+    \end{algorithmic}
+\end{algorithm}
 
-- ensure node
+An interesting design aspect is the relationship between \texttt{ensure\_node} (which interacts with the BDD
+structures; see Listing~\ref{lst:bdd-definition}) and the shared \texttt{results} hash table. Just like the
+\texttt{tasks} queue is shared among the worker threads, so is the \texttt{results} hash table. Each completed
+task records its resulting node in this table
+(Lines~\ref{alg:design:worker-reduce:terminals}~and~\ref{alg:design:worker-reduce:result}), allowing dependent
+tasks at higher levels to retrieve the intermediate results computed at lower levels.
 
+On the other hand, the \texttt{nodes} hash table in the \texttt{BDD} structure stores the unique canonical nodes
+of the BDD collection. The \texttt{ensure\_node} operation enforces uniqueness, differing from the recursive
+variant of Algorithm~\ref{alg:apply} only in that each node's identifier must be derived from its corresponding
+task identifier to preserve reference integrity. Maintaining \texttt{nodes} and \texttt{results} as distinct
+structures is necessary to uphold the invariants of a ROBDD, as intermediate reduction steps may yield duplicate
+nodes; therefore, canonical nodes cannot be reliably retrieved via task identifiers alone.
+
+\begin{algorithm}[htbp]
+    \caption{Reduce - worker job}\label{alg:design:worker-reduce}
+    \begin{algorithmic}[1]
+        \Procedure{$worker\_reduce$}{$op, v, tasks$}
+            \While{$!tasks.empty()$}
+                \State $(task, successors) \gets tasks.pop()$
+                \If{$task$ is terminal}
+                    \State $c \gets op(task)$
+                    \State $results.insert(task, c)$ 
+                    \label{alg:design:worker-reduce:terminals}
+                    \State \textbf{continue}
+                \EndIf
+                \State $(low\_result, high\_result) \gets successors$
+                \State $l \gets results.get(low\_result)$
+                \State $h \gets results.get(high\_result)$
+                \If{$l \ne h$}
+                    \State $c \gets ensure\_node(v, l, h, task)$
+                \Else
+                    \State $c \gets l$
+                \EndIf
+                \State $results.insert(task, c)$ \label{alg:design:worker-reduce:result}
+            \EndWhile
+        \EndProcedure
+    \end{algorithmic}
+\end{algorithm}
+
+In this chapter, we discussed the crucial data structures in this library and reviewed the two phases of the
+\texttt{apply} algorithm. This higher-level understanding will help us in discovering the implementation details
+covered in the following chapter.

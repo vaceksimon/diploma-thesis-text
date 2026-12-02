@@ -1,23 +1,145 @@
 \chapter{Implementation}
 \label{chap:impl}
+
+Building on the architectural design presented in Chapter~\ref{chap:design}, this chapter addresses the practical
+aspects of realizing the BDD library in Rust. While the preceding chapter introduced the core data structures and
+parallel BFS algorithms---along with two primary external dependencies, \texttt{DashMap}
+(Section~\ref{chap:design:general:hashmap}) and \texttt{SegQueue} (Section~\ref{chap:design:expansion-phase:queue})
+--- several lower-level implementation details remain to be resolved. Specifically, the library incorporates a third
+external crate, \texttt{uuid}\footnote{\url{https://crates.io/crates/uuid}}, to represent identifiers, but for
+parallel programming relies solely on the standard library. Accordingly, the following sections examine how UUIDs are
+utilized to manipulate node and task identifiers, how termination of the expansion phase is detected, the details of
+thread synchronization, and how the library is validated through testing.
+
+
+\section{Expansion Phase Termination Detection}
 \label{chap:impl:termination-detection}
+
+The expansion phase discussed in Section~\ref{chap:design:expansion-phase} outlined that the task list progressively
+expands as both BDDs are traversed until it is ultimately exhausted and the task list remains empty. The termination
+cannot be determined by the emptiness of the task list, so, to keep focus on the logic,
+Algorithm~\ref{alg:design:expand} simplified the thread synchronization using a condition variable \texttt{is\_done}.
+In reality, detecting the termination requires more synchronization primitives which are shared among the worker
+threads. This shared state is displayed in Listing~\ref{lst:impl:expand-shared-state}.
+
+\begin{listing}[htbp]
+    \caption{Expansion phase termination detection data structure}
+    \label{lst:impl:expand-shared-state}
+    \begin{minted}{rust}
+struct ExpandTerminationDetection {
+    is_done: AtomicBool,
+    idle_workers: AtomicUsize,
+    sleep_lock: Mutex<()>,
+    cvar: Condvar,
+}
+    \end{minted}
+\end{listing}
+
+An instance \texttt{ExpandTerminationDetection} is initialized prior to the start of the expansion phase. It is
+wrapped in an \texttt{Arc}, a thread-safe reference-counting pointer. The type \texttt{Arc<T>} provides shared
+ownership of a value of type \texttt{T}, allocated in the heap. When the last Arc pointer to a given allocation is
+destroyed, the value stored in that allocation is also dropped~\cite[std::sync.struct.Arc]{rust-docs}. Each worker
+clones its own \texttt{Arc} instance, which internally points to the same heap allocation while increasing a
+reference count.
+
+The Listing~\ref{lst:impl:termination} details the detection which was abstractly portrayed in the previous chapter
+in Algorithm~\ref{alg:design:worker-expand} on Line~\ref{alg:design:worker-expand:termination-detection}. The
+detector keeps track of how many workers are currently waiting for new tasks to be added. Only once all threads are
+idling, i.e., all node pairs have been processed, are the workers allowed to break out of the indefinite loop.
+
+When a worker encounters an empty task list, it atomically increases the number of idle workers and compares it to
+the total number of used workers. If these two numbers are equal, the \texttt{is\_done} flag is set to true and all
+threads are notified using the \texttt{cvar} condition variable. If that is not the case, the thread enters a
+critical section guarded by a \texttt{sleep\_lock} mutex by locking it and acquiring a mutex guard. This guard is
+used for the \texttt{Condvar}.
+
+Condition variables represent the ability to block a thread such that it consumes no CPU time while waiting for an
+event to occur. Condition variables are typically associated with a boolean predicate (a condition) and a
+mutex~\cite[std::sync.struct.Condvar]{rust-docs}. In our case, the mutex guard is consumed by the
+\texttt{wait\_timeout} function, which blocks the current thread and allows other threads to lock the original mutex.
+The boolean predicate is the condition of the \texttt{while} loop; that is, keep blocking the threads until there is
+a task to expand, or the expansion is finished. If any of these conditions evaluate to true, the
+\texttt{wait\_timeout} function reacquires the \texttt{sleep\_lock} which can be dropped. The worker is no longer
+idling and thus atomically decrements the number of \texttt{idle\_workers}.
+
+\begin{listing}[htbp]
+    \caption{Termination detection of the Expansion phase}
+    \label{lst:impl:termination}
+    \begin{minted}{rust}
+let idle_workers = termination_detector
+    .idle_workers
+    .fetch_add(1, Ordering::SeqCst)
+    + 1;
+if idle_workers == total_workers {
+    termination_detector.is_done.store(
+        true,
+        Ordering::Release
+    );
+    termination_detector.cvar.notify_all();
+    break;
+}
+let mut guard = termination_detector
+                .sleep_lock
+                .lock()
+                .unwrap();
+
+while !termination_detector.is_done.load(Ordering::Acquire)
+    && expand_tasks.is_empty()
+{
+    let (new_guard, result) = termination_detector
+        .cvar
+        .wait_timeout(guard, Duration::from_millis(T_OUT))
+        .unwrap();
+
+    guard = new_guard;
+
+    if result.timed_out() {
+        break;
+    }
+}
+drop(guard);
+termination_detector
+    .idle_workers
+    .fetch_sub(1, Ordering::SeqCst);
+    \end{minted}
+\end{listing}
+
+The last missing piece is notifying idling threads when work is created. Right after two new tasks are pushed to
+\texttt{expansion\_tasks} in Algorithm~\ref{alg:design:worker-expand}, the working thread invokes
+\texttt{termination\_detector.cvar.notify\_one();}. Waking a single thread is sufficient because the producer thread
+itself immediately consumes one of the newly created tasks, leaving only one task available for an idling worker.
+Consequently, waking a single thread allows it to verify the non-empty task list and enter another iteration of the
+loop to expand this task. %% TODO overflowing text
+
+The reasoning for using \texttt{wait\_timeout} and not \texttt{wait} is that the condition variable notifications are
+not buffered. Therefore, a race might occur when new expansion tasks are created or when the \texttt{is\_done} flag
+is set just before another thread enters the blocking state. If that happens, this idling thread could be stuck in the
+blocking state indefinitely waiting for another notification that may not come. As unlikely as this might appear,
+this timeout gives a guarantee that the thread can be awakened after the specified \texttt{T\_OUT} duration, breaks
+the blocking while loop, and tries to iterate in the main indefinite loop.
+
+
+- ID manipulation - deterministic created from TaskId
+- special hard-coded values for termin node Ids
+\label{chap:impl:task-id-creation}
+
+- UUIDs x using u32 would save memory
+
+- ensure node and the node\_table
+
+
 
 - for apply, just a single operation is needed - logical and. Other operations should be fairly trivial to implement
 
 - transformation of the reduce task map into a queue of reduce tasks
 \label{chap:impl:task-transformation}
 
-- testing - using libbdd and conversions
 
-- ID manipulation - deterministic created from TaskId
-\label{chap:impl:task-id-creation}
-
-- UUIDs x using u32 would save memory
 
 - the pool for results which is not cleared until the end
 
 - retrieving the root from results
 
-- ensure node and the node\_table
+- testing - using libbdd and conversions
 
 - benchmarking maybe?

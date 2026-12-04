@@ -78,7 +78,7 @@ The representation of a BDD, or rather a collection of BDDs, is contained in a s
 it does not keep track of used variables. Nor does it remember the root nodes of each contained BDD, so it is up to
 the user to maintain the root node IDs. It has two hash table fields: \texttt{nodes}, which is the node storage,
 and its counterpart, \texttt{node\_table}. The latter is essentially its copy with its keys and values swapped.
-This is used later for the \texttt{apply} processing, \ref{chap:design:apply}.
+These hash tables are used for creating unique nodes which is covered in Section~\ref{chap:impl:node-creation}.
 
 \begin{listing}[htbp]
     \caption{Definition of the \texttt{Bdd} data structure.}
@@ -116,8 +116,8 @@ In iterative DFS, the flow is controlled by a stack. Iterative DFS controls exec
 tasks and popping them for processing until the stack is empty. In BFS, the stack is replaced with a queue, but
 the rest remains essentially the same. This works only if executed by a single thread because the data structure,
 from now on we will refer to it generally as a task list, being empty is no longer a valid termination condition.
-In a concurrent setting, the k can be emptied mid-operation, for example, in the very beginning when the first
-task is removed for processing.
+In a concurrent setting, the task list can be emptied mid-operation, for example, in the very beginning when the
+first task is removed for processing.
 
 Both Sylvan and OxiDD use a work-stealing architecture to fairly distribute tasks among all worker threads. In our
 design, we decided to use a queue in shared state, available to all threads at all times. Threads add new tasks to
@@ -163,7 +163,7 @@ Algorithm~\ref{alg:design:worker-expand}.
 
 A simplified version, from the perspective of thread synchronization, of the worker job is shown in
 Algorithm~\ref{alg:design:worker-expand}. It loops indefinitely until a flag \texttt{is\_done} is set to
-\texttt{true} (Line~\ref{alg:design:worker-expand:termination}) by the call to the \texttt{detect\_termination} %% TODO overflown
+\texttt{true} (Line~\ref{alg:design:worker-expand:termination}) by the call to the \texttt{detect\_ter\-mination} %% TODO overflown
 function on Line~\ref{alg:design:worker-expand:termination-detection}. The full definition
 of termination detection is covered in Section~\ref{chap:impl:termination-detection}. Only a few adjustments are
 made to the core algorithm from Section~\ref{chap:bdd:apply}.
@@ -249,11 +249,10 @@ The expansion phase produced a task list that serves as input to the reduction p
 as a hash table with an entry per each variable level. Each entry is a nested hash table with a pair of a task and
 its successor tasks, as briefly mentioned above. This nested hash table ensured that no duplicate tasks were
 created. However, for the reduction phase, a hash table representation is too complicated, since to retrieve a
-value we would need to know the key. For this reason, the hash tables are replaced with nested queues. The top
-level queue contains a pair consisting of a variable and an inner queue. The inner queue contains pairs of tasks
-and their successor tasks (but because the algorithm works bottom-up, the successor tasks were processed before
-the current tasks, so a more accurate term is successor results). The details of the task list transformation are
-covered in Section~\ref{chap:impl:task-transformation}.
+value we would need to know the key. For this reason, the task list is transformed, and hash tables are replaced
+with nested queues. The top-level queue contains a pair consisting of a variable and an inner queue. These pairs
+are pushed into the queue in reverse variable ordering, meaning the terminals are pushed first, then the highest
+variable, and so on in a bottom-up manner. The inner queue contains pairs of tasks and their successor tasks.
 
 Termination detection and synchronization between threads are much simpler during reduction because the task queue
 is finite, so the process continues until all queues are emptied. Algorithm~\ref{alg:design:reduce} removes the
@@ -296,11 +295,9 @@ task records its resulting node in this table
 tasks at higher levels to retrieve the intermediate results computed at lower levels.
 
 On the other hand, the \texttt{nodes} hash table in the \texttt{BDD} structure stores the unique canonical nodes
-of the BDD collection. The \texttt{ensure\_node} operation enforces uniqueness, differing from the recursive
-variant of Algorithm~\ref{alg:apply} only in that each node's identifier must be derived from its corresponding
-task identifier to preserve reference integrity. Maintaining \texttt{nodes} and \texttt{results} as distinct
-structures is necessary to uphold the invariants of a ROBDD, as intermediate reduction steps may yield duplicate
-nodes; therefore, canonical nodes cannot be reliably retrieved via task identifiers alone.
+of the BDD collection. The \texttt{ensure\_node} operation enforces uniqueness and remains practically unchanged from the recursive variant of Algorithm~\ref{alg:apply}. Maintaining \texttt{nodes} and \texttt{results} as
+distinct structures is necessary to uphold the invariants of a ROBDD, as intermediate reduction steps may yield
+duplicate nodes; therefore, canonical nodes cannot be reliably retrieved via task identifiers alone.
 
 \begin{algorithm}[htbp]
     \caption{Reduce - worker job}\label{alg:design:worker-reduce}

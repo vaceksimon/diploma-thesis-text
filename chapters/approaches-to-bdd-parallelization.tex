@@ -32,7 +32,7 @@ OxiDD presents itself as a Decision Diagram framework rather than a library. It 
 modularity, and provides powerful abstractions to support its extensibility \cite{oxidd}. The modular architecture
 means that the implementation is split into multiple crates\footnote{Crates are the fundamental compilation unit of
 Rust code, and can be seen as libraries or projects \cite[keyword.crate]{rust-docs}.} within the same project. Each
-crate exposes part of the public API that can be reimplemented to, for example, support another BDD type - such as
+crate exposes part of the public API that can be reimplemented to, for example, support another BDD type --- such as
 MTBDD. In practice, this means you don't add OxiDD as a whole dependency, but rather the individual OxiDD crates (or
 their reimplementations).
 
@@ -129,8 +129,8 @@ between workers and with the shared memory \cite{sylvan, sylvan-thesis}. The \te
 executed recursively in parallel, but because task creation overhead is negligible, Sylvan does not need an explicit
 recursion-depth cutoff as OxiDD does.
 
-Unlike OxiDD, which uses two data structures for node handling—the unique table and node store --- Sylvan uses a
-single unique node hash table. This hash table is a custom-implemented lock-free structure that is internally split
+Unlike OxiDD, which uses two data structures for node handling, the unique table and node store, Sylvan uses a single
+unique node hash table. This hash table is a custom-implemented lock-free structure that is internally split
 into a hash array and a data array (in contrast to OxiDD's leveled Mutex-protected data structure). The idea is that
 the location of the decision diagram node in the data array is used for the node identifier and that nodes can be
 reinserted into the hash array without changing the node identifier. This is important, since garbage collection is

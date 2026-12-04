@@ -2,14 +2,19 @@
 \label{chap:impl}
 
 Building on the architectural design presented in Chapter~\ref{chap:design}, this chapter addresses the practical
-aspects of realizing the BDD library in Rust. While the preceding chapter introduced the core data structures and
+aspects of realizing the BDD library in Rust. The library implements only a single Boolean operation for
+\texttt{apply} --- logical conjunction. Implementing additional operations would offer no analytical benefit, as a
+single operation is sufficient to evaluate the viability of the BFS approach, and extending the implementation to
+support others should be fairly straightforward.
+
+While the preceding chapter introduced the core data structures and
 parallel BFS algorithms---along with two primary external dependencies, \texttt{DashMap}
 (Section~\ref{chap:design:general:hashmap}) and \texttt{SegQueue} (Section~\ref{chap:design:expansion-phase:queue})
 --- several lower-level implementation details remain to be resolved. Specifically, the library incorporates a third
 external crate, \texttt{uuid}\footnote{\url{https://crates.io/crates/uuid}}, to represent identifiers, but for
 parallel programming relies solely on the standard library. Accordingly, the following sections examine how UUIDs are
-utilized to manipulate node and task identifiers, how termination of the expansion phase is detected, the details of
-thread synchronization, and how the library is validated through testing.
+utilized as identifiers, how termination of the expansion phase is detected, the details of thread synchronization,
+and how the library is validated through testing.
 
 
 \section{Expansion Phase Termination Detection}
@@ -119,27 +124,81 @@ this timeout gives a guarantee that the thread can be awakened after the specifi
 the blocking while loop, and tries to iterate in the main indefinite loop.
 
 
-- ID manipulation - deterministic created from TaskId
-- special hard-coded values for termin node Ids
-\label{chap:impl:task-id-creation}
+\section{Node Identification and Management}
+\label{chap:impl:node-creation}
 
-- UUIDs x using u32 would save memory
+Section~\ref{chap:design:general} mentioned that the internal \texttt{nodes} hash table uses \texttt{NodeId} as keys.
+Assigning unique, consistent identifiers to newly created nodes without introducing global synchronization
+bottlenecks is one of the challenges faced in a parallel implementation. To address this, the library adopts an
+identification scheme built around UUIDv7.
 
-- ensure node and the node\_table
+It is important to understand the life cycle of the node identifier throughout the operation. A \texttt{NodeId}
+serves as a unique identifier of a node in the BDD collection contained in the \texttt{node} hash table. A root
+node's identifier represents the entire BDD, just like the ID of its low successor represents the whole low subgraph.
+During the expansion phase, a \texttt{TaskId} is formed from a pair of IDs belonging to the current nodes of each
+BDD. In a BDD, each node has exactly two successors, each with a node ID. Therefore, each task has a pair of
+successor tasks --- \texttt{SuccessorTasks}. All of the mentioned identifiers are portrayed in
+Listing~\ref{lst:impl:identifiers}.
+
+\begin{listing}[htbp]
+    \caption{Definition of the library's identifiers.}
+    \label{lst:impl:identifiers}
+    \begin{minted}{rust}
+struct NodeId(Uuid);
+struct TaskId(NodeId, NodeId);
+struct SuccessorTasks(TaskId, TaskId);
+    \end{minted}
+\end{listing}
+
+A new node ID is created at the same time as a new node in \texttt{ensure\_node} using \texttt{Uuid::now\_v7()}. This
+function creates a new version~7 UUID using the current timestamp and random bytes. This provides a strong guarantee
+that each generated ID is unique and brings the benefit that threads require no synchronization.
+
+Another approach, taken, for example, by OxiDD, is to use a 32-bit unsigned integer. So the implementation could use
+a global \texttt{AtomicU32} value, and each time a new ID needs to be assigned, the value could be atomically fetched
+and incremented. The Rust memory model regarding memory ordering follows the same rules as the C++20 standard. All
+modifications to a single atomic variable occur in a single total modification order, so an atomic fetch is
+guaranteed to observe the latest value, preventing duplicate IDs across threads. However, this type has two caveats.
+It is only available on platforms that support atomic operations on 32-bit unsigned integers. And second, if 32 bits
+is not enough to represent all nodes, \texttt{fetch\_add} wraps around on overflow, violating uniqueness and
+generating duplicate identifiers.
+
+Node creation occurs exclusively in the \texttt{ensure\_node} function. This is the only entry point in the
+library that allows creating nodes. Each node it creates must be unique in the collection. To avoid creating
+duplicate nodes (see Section~\ref{chap:bdd:types:robdd}), the \texttt{Bdd} structure contains two hash tables
+introduced in Section~\ref{chap:design:general}. Before a node is created, a ``prototype`` instance is constructed
+that contains the target variable and the low and high successors (represented by their node IDs). This prototype is
+looked up in the \texttt{node\_table}, yielding its node ID if it exists or a \texttt{None} value. Only if the node
+does not exist is the prototype inserted in both hash tables with a freshly generated \texttt{NodeId}.
+
+Once \texttt{ensure\_node} returns a \texttt{NodeId}, the reduction phase records the task's result. As noted in
+Section~\ref{chap:design:reduction-phase}, intermediate results are stored in the \texttt{results} hash table. This
+data structure maps a task ID to the computed node ID and is maintained throughout the reduction phase; only once the
+reduction finishes are all results dropped at once. During development, an alternative design considered eliminating
+this structure and instead retrieving the results directly from the \texttt{Bdd} structure to reduce the memory
+overhead. To find the correct result, we would need to change the \texttt{NodeId} generation strategy. During the
+reduction phase, we have access to the task IDs, which could serve as an input to the hashing function. UUIDv5 can
+generate deterministic values from a byte sequence within a namespace. Converting the \texttt{TaskId} into a byte
+array would guarantee deterministic generation of the same \texttt{NodeId}. However, because a node is not always
+created (as mentioned above), a \texttt{NodeId} derived from a \texttt{TaskId} could be referencing a node that does
+not exist.
+
+Another optimization considered having each task remove the results of its successor tasks to reduce the hash table's
+growth. However, more than one task could depend on the result of a lower-level task. This also rules out discarding
+results level by level. Because ROBDDs do not operate strictly level by level, a top-level task can directly depend
+on the results of tasks much deeper in the computation, including terminal tasks.
+
+A final challenge, though seemingly straightforward, is retrieving the root node of the resulting BDD. Because the
+operation runs in parallel, no single output is produced. While all threads could return the last node they created,
+identifying the true root would be difficult. However, the node IDs of the two input BDD roots remain known.
+Together, this pair forms the \texttt{TaskId} identifier, which can be used to retrieve the final root node ID from
+the \texttt{results} table.
 
 
+\section{Testing}
+\label{chap:impl:testing}
 
-- for apply, just a single operation is needed - logical and. Other operations should be fairly trivial to implement
+%% TODO
+For testing I compare my own results to the results of a LibBDD. First a LibBDD is loaded from the disk. This is converted into my own implementation. On both, the apply is performed and the resulting BDDs are compared for equality. Because of this, I needed to add extra tooling to support conversions and ensure the conversion is correct. 
 
-- transformation of the reduce task map into a queue of reduce tasks
-\label{chap:impl:task-transformation}
-
-
-
-- the pool for results which is not cleared until the end
-
-- retrieving the root from results
-
-- testing - using libbdd and conversions
-
-- benchmarking maybe?
+Besides that, I have my own implementation of a recursive algorithm and an iterative DFS apply. Both implementations are tested against LibBDD, same as above. The two test implementations are especially useful to test the expansion phase, that is testing that really all correct tasks are created - that all expected nodes have been visited. For that I used the Visitor pattern

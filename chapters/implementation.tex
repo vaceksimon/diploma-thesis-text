@@ -64,7 +64,7 @@ mutex~\cite[std::sync.struct.Condvar]{rust-docs}. In our case, the mutex guard i
 \texttt{wait\_timeout} function, which blocks the current thread and allows other threads to lock the original mutex.
 The boolean predicate is the condition of the \texttt{while} loop; that is, keep blocking the threads until there is
 a task to expand, or the expansion is finished. If any of these conditions evaluate to true, the
-\texttt{wait\_timeout} function reacquires the \texttt{sleep\_lock} which can be dropped. The worker is no longer
+\texttt{wait\_timeout} function reacquires the \texttt{sleep\_lock}, which can be dropped. The worker is no longer
 idling and thus atomically decrements the number of \texttt{idle\_workers}.
 
 \begin{listing}[htbp]
@@ -198,7 +198,29 @@ the \texttt{results} table.
 \section{Testing}
 \label{chap:impl:testing}
 
-%% TODO
-For testing I compare my own results to the results of a LibBDD. First a LibBDD is loaded from the disk. This is converted into my own implementation. On both, the apply is performed and the resulting BDDs are compared for equality. Because of this, I needed to add extra tooling to support conversions and ensure the conversion is correct. 
+Ensuring the correctness of a parallel BDD implementation requires verifying both sequential invariants and thread
+safe execution. Correctness is validated through two sets of tests: unit tests for basic invariants and, more
+importantly, comparison with another trusted implementation. For reference, we chose LibBDD. The unit tests include
+some test cases taken from the Ruddy implementation \cite{ruddy}.
 
-Besides that, I have my own implementation of a recursive algorithm and an iterative DFS apply. Both implementations are tested against LibBDD, same as above. The two test implementations are especially useful to test the expansion phase, that is testing that really all correct tasks are created - that all expected nodes have been visited. For that I used the Visitor pattern
+The comparison tests require a dataset of various BDDs, which was provided by Samuel Pastva, the Thesis supervisor.
+In each test, a pair of BDDs is deserialized; both libraries perform apply, and their results are compared for
+equivalence. Because LibBdd comes with tooling to deserialize test data and both libraries have similar
+representations, our library converts LibBdd's BDD into its own representation. A key difference between the two
+libraries is that LibBdd uses a split representation, so we also need to merge the two converted BDDs into a single
+\texttt{Bdd} data structure. In doing so, the references to both root nodes must be preserved, which LibBdd exposes
+through the \texttt{root\_pointer} function. Because running apply in both libraries yields different internal
+representations of the resulting BDD, we convert our result back into LibBdd's format to verify equivalence.
+Consequently, a significant portion of the test suite consists of tooling for loading and converting BDDs between
+the two representations.
+
+Together, these comparison tests function as end-to-end integration tests for both the expand and reduce phases. A
+subset of the test suite verifies correct generation of reduction tasks during the expansion phase. For this suite,
+the parallel implementation compares its outputs with those of two earlier sequential versions of the library. The
+two versions use a recursive and an iterative approach based on DFS. Since these two algorithms process the operation
+in a single phase, no task list is created. To work around this, the \texttt{apply} operation accepts a task visitor.
+On each iteration, or one level of nesting in the recursive algorithm, the visitor records the currently processing
+task. In the comparison tests, the visitor's set of visited tasks is compared to the reduction tasks. Both of the
+sequential implementations are tested against LibBdd in the same way as the parallel implementation. Since the
+sequential implementations' internal representations differ slightly from the parallel one, there is additional
+tooling to support the conversions as well.

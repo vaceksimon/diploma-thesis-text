@@ -260,7 +260,7 @@ strategy is used here as in Algorithm \ref{alg:apply} (lines \ref{alg:apply:min-
 \ref{alg:apply:min-var-end}).}. If it was processed, the first two items can be popped from the result stack because
 they are the new low and high nodes.
 
-However, implementing the same using a Breadth-first search (BFS) is significantly more difficult. The obvious
+However, implementing the same using a breadth-first search (BFS) is significantly more difficult. The obvious
 difference is using a first-in, first-out (FIFO) data structure --- such as a queue. But keeping the resulting BDD a
 ROBDD requires a two-phase traversal. First, the graph is traversed from top to bottom, and all tasks are created for
 later processing. This is the \textbf{expansion phase}. Here, the task cache can be replaced by ensuring that only
@@ -271,6 +271,14 @@ in reverse order of their creation. This phase is similar to the $apply$ operati
 stage, we must ensure that the node relationships are correctly aligned with the tasks that were rid of duplicities
 in the previous step.
 
+\paragraph{Terminology}
+In this text, we use the terms DFS (depth-first search) and BFS (breadth-first search) to refer to the exploration
+strategies of the graph space. These acronyms are misleading in our context since, during the graph traversal, no
+search for a specific value is performed. A more accurate label is depth-first graph exploration, or breadth-first
+graph traversal. Nevertheless, we adopt the conventional terminology due to its widespread acceptance in computer
+science.
+
+\paragraph{}
 Further details are covered in Chapter \ref{chap:design:apply}. It is clear that BFS introduces new complexity to the
 operation. At the same time, it could benefit from parallel execution, in which multiple tasks are generated and
 processed by multiple worker threads simultaneously. Since the algorithm now traverses the graph twice, it is

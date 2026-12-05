@@ -115,16 +115,14 @@
 \usepackage{minted}
 \usepackage[babel]{csquotes} %% Context-sensitive quotation marks
 
+\AtBeginDocument{\setcounter{tocdepth}{1}} % Excludes subsections from table of contents
 \begin{document}
 %% The \chapter* command can be used to produce unnumbered chapters:
-\chapter*{Introduction}
 %% Unlike \chapter, \chapter* does not update the headings and does not
 %% enter the chapter to the table of contents. If we want correct
 %% headings and a table of contents entry, we must add them manually:
-\markright{\textsc{Introduction}}
-\addcontentsline{toc}{chapter}{Introduction}
 
-BDDs are pretty cool, but heavy on the computation, here are top 3 reasons why: // TODO
+\include{chapters/introduction}
 
 \include{chapters/bdds}
 
@@ -136,7 +134,7 @@ BDDs are pretty cool, but heavy on the computation, here are top 3 reasons why: 
 
 \include{chapters/comparisons-benchmarks}
 
-\chapter{Conclusion}
+\include{chapters/conclusion}
 
 \printbibliography[heading=bibintoc] %% Print the bibliography.
 

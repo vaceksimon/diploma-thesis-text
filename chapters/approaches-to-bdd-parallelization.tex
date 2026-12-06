@@ -4,7 +4,7 @@
 In this chapter, we will go over existing BDD libraries that use parallel execution of the \texttt{apply} operation.
 We will explore their design and implementation and assess their strengths and weaknesses. The most prominent BDD
 libraries are in Table \ref{tab:bdd-libraries}. All of these libraries are written in low-level programming languages
-—-- either C or Rust. Only the last two of all the listed libraries implement parallelism: OxiDD and Sylvan. An
+--- either C or Rust. Only the last two of all the listed libraries implement parallelism: OxiDD and Sylvan. An
 overview of both these libraries is presented in the following sections. %% TODO add versions of the libraries I'm discussing
 
 \begin{table}[htbp]
@@ -124,7 +124,7 @@ instead.
 The Sylvan library is a high-performance C library for BDD manipulation. Its architecture is very similar to OxiDD's
 (although Sylvan predates it). For this reason, we will focus on the differences between these two libraries in this
 subsection. Sylvan also utilizes a work-stealing parallel framework, C-written \texttt{Lace}
-\footnote{\url{https://trolando.github.io/lace}} based around a concurrent task dequeue which minimizes interactions
+\footnote{\url{https://trolando.github.io/lace}} based around a concurrent task deque which minimizes interactions
 between workers and with the shared memory \cite{sylvan, sylvan-thesis}. The \texttt{apply} operation is also
 executed recursively in parallel, but because task creation overhead is negligible, Sylvan does not need an explicit
 recursion-depth cutoff as OxiDD does.

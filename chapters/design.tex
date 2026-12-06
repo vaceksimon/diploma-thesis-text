@@ -51,7 +51,7 @@ implementation is not particularly difficult.
 The cornerstone of all data structures is the representation of BDD primitives, such as a Node. Listing
 \ref{lst:key-definitions} depicts structures \texttt{NodeId}, \texttt{Variable}, and \texttt{Node}. For
 simplicity's sake, the visibility modifiers and attribute macros are omitted. This representation is inspired by
-the LibBDD \footnote{\url{https://github.com/sybila/biodivine-lib-bdd}} library.
+the LibBdd \footnote{\url{https://github.com/sybila/biodivine-lib-bdd}} library.
 
 \begin{listing}[htbp]
     \caption{Definitions of the key types --- \texttt{NodeId}, \texttt{Variable}, and \texttt{Node}.}
@@ -78,7 +78,7 @@ The representation of a BDD, or rather a collection of BDDs, is contained in a s
 it does not keep track of used variables. Nor does it remember the root nodes of each contained BDD, so it is up to
 the user to maintain the root node IDs. It has two hash table fields: \texttt{nodes}, which is the node storage,
 and its counterpart, \texttt{node\_table}. The latter is essentially its copy with its keys and values swapped.
-These hash tables are used for creating unique nodes which is covered in Section~\ref{chap:impl:node-creation}.
+These hash tables are used for creating unique nodes, which is covered in Section~\ref{chap:impl:node-creation}.
 
 \begin{listing}[htbp]
     \caption{Definition of the \texttt{Bdd} data structure.}
@@ -112,10 +112,9 @@ pair of nodes from both BDDs.
 \subsection{Expansion phase}
 \label{chap:design:expansion-phase}
 
-In iterative DFS, the flow is controlled by a stack. Iterative DFS controls execution using a stack, pushing new
+Iterative DFS controls execution using a stack, pushing new
 tasks and popping them for processing until the stack is empty. In BFS, the stack is replaced with a queue, but
-the rest remains essentially the same. This works only if executed by a single thread because the data structure,
-from now on we will refer to it generally as a task list, being empty is no longer a valid termination condition.
+the rest remains essentially the same. This works only if executed by a single thread because the data structure, from now on referred to generally as a task list, being empty is no longer a valid termination condition.
 In a concurrent setting, the task list can be emptied mid-operation, for example, in the very beginning when the
 first task is removed for processing.
 
@@ -128,14 +127,14 @@ An important detail is that two sets of tasks are being created. One set consist
 other consists of reduction tasks. The expansion task queue controls the expansion phase in a top-down manner. The
 reduction task list is the input for the second phase for constructing the resulting BDD. To compute a new node,
 its low and high children must be known. That is why the reduction phase performs a bottom-up traversal;
-therefore, having the BDD split by level is beneficial. Or more precisely, have the reduction task list ordered by
+therefore, having the BDD split by level is beneficial. Or more precisely, having the reduction task list ordered by
 variable, level by level. This is achieved by using a hash table, with the variable as the key and the task as the
 value.
 
 For better readability, the expansion phase is split into two algorithms. Algorithm~\ref{alg:design:expand} shows
 the high-level wrapper of the algorithm spawning the worker threads, while
 Algorithm~\ref{alg:design:worker-expand} contains the steps performed by each individual worker. At the beginning,
-the first task, the root nodes of BDD $a$ and BDD $b$ are pushed onto the \texttt{expand\_tasks}
+the first task, the root nodes of BDD $a$ and BDD $b$, is pushed onto the \texttt{expand\_tasks}
 queue (Line~\ref{alg:design:expand:first-push}). The number of threads that are going to perform \texttt{apply} is
 given by a parameter, and in a for loop on Line~\ref{alg:design:expand:spawn-threads}, this many threads are
 spawned. Each is given one function to execute, the \texttt{worker\_expand} of
@@ -183,7 +182,7 @@ successors, and so on Line~\ref{alg:design:worker-expand:terminals}, these value
 \begin{algorithm}[htbp]
     \caption{Expand - worker job}\label{alg:design:worker-expand}
     \begin{algorithmic}[1]
-        \Procedure{$worker\_expand$}{$expand\_tasks, reduce\_task$}
+        \Procedure{$worker\_expand$}{$expand\_tasks, reduce\_tasks$}
             \Loop
                 \If{$is\_done$} \label{alg:design:worker-expand:termination}
                     \State \textbf{break}
@@ -246,7 +245,7 @@ concurrently pop tasks and enqueue newly spawned sub-tasks without knowing the m
 \label{chap:design:reduction-phase}
 
 The expansion phase produced a task list that serves as input to the reduction phase. The task list is represented
-as a hash table with an entry per each variable level. Each entry is a nested hash table with a pair of a task and
+as a hash table with an entry for each variable level. Each entry is a nested hash table with a pair of a task and
 its successor tasks, as briefly mentioned above. This nested hash table ensured that no duplicate tasks were
 created. However, for the reduction phase, a hash table representation is too complicated, since to retrieve a
 value we would need to know the key. For this reason, the task list is transformed, and hash tables are replaced
@@ -288,7 +287,7 @@ describes the core of the algorithm performed by each thread called on Line~\ref
 \end{algorithm}
 
 An interesting design aspect is the relationship between \texttt{ensure\_node} (which interacts with the BDD
-structures; see Listing~\ref{lst:bdd-definition}) and the shared \texttt{results} hash table. Just like the
+structures; see Listing~\ref{lst:bdd-definition}) and the shared \texttt{results} hash table. Just as the
 \texttt{tasks} queue is shared among the worker threads, so is the \texttt{results} hash table. Each completed
 task records its resulting node in this table
 (Lines~\ref{alg:design:worker-reduce:terminals}~and~\ref{alg:design:worker-reduce:result}), allowing dependent

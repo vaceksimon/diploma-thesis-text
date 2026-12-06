@@ -40,14 +40,14 @@ struct ExpandTerminationDetection {
     \end{minted}
 \end{listing}
 
-An instance \texttt{ExpandTerminationDetection} is initialized prior to the start of the expansion phase. It is
+An instance of \texttt{ExpandTerminationDetection} is initialized prior to the start of the expansion phase. It is
 wrapped in an \texttt{Arc}, a thread-safe reference-counting pointer. The type \texttt{Arc<T>} provides shared
 ownership of a value of type \texttt{T}, allocated in the heap. When the last Arc pointer to a given allocation is
 destroyed, the value stored in that allocation is also dropped~\cite[std::sync.struct.Arc]{rust-docs}. Each worker
 clones its own \texttt{Arc} instance, which internally points to the same heap allocation while increasing a
 reference count.
 
-The Listing~\ref{lst:impl:termination} details the detection which was abstractly portrayed in the previous chapter
+Listing~\ref{lst:impl:termination} details the detection, which was abstractly portrayed in the previous chapter
 in Algorithm~\ref{alg:design:worker-expand} on Line~\ref{alg:design:worker-expand:termination-detection}. The
 detector keeps track of how many workers are currently waiting for new tasks to be added. Only once all threads are
 idling, i.e., all node pairs have been processed, are the workers allowed to break out of the indefinite loop.
@@ -120,8 +120,8 @@ The reasoning for using \texttt{wait\_timeout} and not \texttt{wait} is that the
 not buffered. Therefore, a race might occur when new expansion tasks are created or when the \texttt{is\_done} flag
 is set just before another thread enters the blocking state. If that happens, this idling thread could be stuck in the
 blocking state indefinitely waiting for another notification that may not come. As unlikely as this might appear,
-this timeout gives a guarantee that the thread can be awakened after the specified \texttt{T\_OUT} duration, breaks
-the blocking while loop, and tries to iterate in the main indefinite loop.
+this timeout gives a guarantee that the thread can be awakened after the specified \texttt{T\_OUT} duration, break
+the blocking while loop, and try to iterate in the main indefinite loop.
 
 
 \section{Node Identification and Management}
@@ -133,8 +133,8 @@ bottlenecks is one of the challenges faced in a parallel implementation. To addr
 identification scheme built around UUIDv7.
 
 It is important to understand the life cycle of the node identifier throughout the operation. A \texttt{NodeId}
-serves as a unique identifier of a node in the BDD collection contained in the \texttt{node} hash table. A root
-node's identifier represents the entire BDD, just like the ID of its low successor represents the whole low subgraph.
+serves as a unique identifier of a node in the BDD collection contained in the \texttt{nodes} hash table. A root
+node's identifier represents the entire BDD, just as the ID of its low successor represents the whole low subgraph.
 During the expansion phase, a \texttt{TaskId} is formed from a pair of IDs belonging to the current nodes of each
 BDD. In a BDD, each node has exactly two successors, each with a node ID. Therefore, each task has a pair of
 successor tasks --- \texttt{SuccessorTasks}. All of the mentioned identifiers are portrayed in
@@ -159,7 +159,7 @@ a global \texttt{AtomicU32} value, and each time a new ID needs to be assigned, 
 and incremented. The Rust memory model regarding memory ordering follows the same rules as the C++20 standard. All
 modifications to a single atomic variable occur in a single total modification order, so an atomic fetch is
 guaranteed to observe the latest value, preventing duplicate IDs across threads. However, this type has two caveats.
-It is only available on platforms that support atomic operations on 32-bit unsigned integers. And second, if 32 bits
+First, it is only available on platforms that support atomic operations on 32-bit unsigned integers. Second, if 32 bits
 is not enough to represent all nodes, \texttt{fetch\_add} wraps around on overflow, violating uniqueness and
 generating duplicate identifiers.
 
@@ -198,9 +198,9 @@ the \texttt{results} table.
 \section{Testing}
 \label{chap:impl:testing}
 
-Ensuring the correctness of a parallel BDD implementation requires verifying both sequential invariants and thread
-safe execution. Correctness is validated through two sets of tests: unit tests for basic invariants and, more
-importantly, comparison with another trusted implementation. For reference, we chose LibBDD. The unit tests include
+Ensuring the correctness of a parallel BDD implementation requires verifying both sequential invariants and thread-safe
+execution. Correctness is validated through two sets of tests: unit tests for basic invariants and, more
+importantly, comparison with another trusted implementation. For reference, we chose LibBdd. The unit tests include
 some test cases taken from the Ruddy implementation \cite{ruddy}.
 
 The comparison tests require a dataset of various BDDs, which was provided by Samuel Pastva, the Thesis supervisor.
@@ -219,8 +219,8 @@ subset of the test suite verifies correct generation of reduction tasks during t
 the parallel implementation compares its outputs with those of two earlier sequential versions of the library. The
 two versions use a recursive and an iterative approach based on DFS. Since these two algorithms process the operation
 in a single phase, no task list is created. To work around this, the \texttt{apply} operation accepts a task visitor.
-On each iteration, or one level of nesting in the recursive algorithm, the visitor records the currently processing
-task. In the comparison tests, the visitor's set of visited tasks is compared to the reduction tasks. Both of the
+On each iteration, or one level of nesting in the recursive algorithm, the visitor records the task currently being
+processed. In the comparison tests, the visitor's set of visited tasks is compared to the reduction tasks. Both of the
 sequential implementations are tested against LibBdd in the same way as the parallel implementation. Since the
 sequential implementations' internal representations differ slightly from the parallel one, there is additional
 tooling to support the conversions as well.

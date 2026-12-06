@@ -59,17 +59,19 @@ introduce some restrictions to a BDD.
 \section{Types of BDDs}
 \label{chap:bdd:types}
 
-The points mentioned above lay the foundation for this section. An \textit{Ordered BDD} in subsection~\ref{chap:bdd:types:obdd} is a solution to point~\ref{item:ordering}. Points~\ref{item:redundancy} and~\ref{item:duplicate} are addressed by a \textit{Reduced Ordered BDD} described in subsection~\ref{chap:bdd:types:robdd}.
-
+The points mentioned above lay the foundation for this section. An \textit{Ordered BDD} in
+subsection~\ref{chap:bdd:types:obdd} is a solution to point~\ref{item:ordering}. Points~\ref{item:redundancy}
+and~\ref{item:duplicate} are addressed by a \textit{Reduced Ordered BDD} described in
+subsection~\ref{chap:bdd:types:robdd}.
 
 \subsection{Ordered BDD}
 \label{chap:bdd:types:obdd}
 
 The point~\ref{item:ordering} outlines variables scattered in a seemingly random order. This makes the layer-by-layer
 breadth-first processing more challenging. An OBDD enforces a fixed variable ordering restriction. Let's assume a
-total ordering of variables $x_n < x_{n+1} < \ldots < x_{n+k}$ where the variable of terminal nodes in this ordering is
-assumed to be $\infty$, so that $\infty > x_{n+k}$~\cite{ruddy}. A fixed variable ordering guarantees that traversing
-the BDD encounters the variables in a certain order. This new property allows the graph to be structured
+total ordering of variables $x_n < x_{n+1} < \ldots < x_{n+k}$ where the variable of terminal nodes in this ordering
+is assumed to be $\infty$, so that $\infty > x_{n+k}$~\cite{ruddy}. A fixed variable ordering guarantees that
+traversing the BDD encounters the variables in a certain order. This new property allows the graph to be structured
 level-by-level, with one level per variable. This enables level-wise memory management and breadth-first manipulation
 algorithms~\cite{bfs-bdd, oxidd}.
 
@@ -217,10 +219,13 @@ optimization that reduces the complexity class of many BDD operations from expon
 For node pairs that have not been encountered before (or whose result was replaced due to the use of a lossy cache),
 the algorithm selects a path to continue. Line~\ref{alg:apply:min-var-start} determines which BDD to expand further;
 only the BDD with a lower variable is progressed (assuming the standard variable ordering). After the low and high
-node pairs of both BDDs are assigned, the $apply$ function is called recursively for both successors (lines~\ref{alg:apply:apply-l} and~\ref{alg:apply:apply-h}).
+node pairs of both BDDs are assigned, the $apply$ function is called recursively for both successors
+(lines~\ref{alg:apply:apply-l} and~\ref{alg:apply:apply-h}).
 
 Once both the low and high successors are known, the new resulting node can be created. To keep the resulting BDD
-still reduced, redundant and duplicate nodes need to be eliminated. The $if$ statement on line~\ref{alg:apply:redundancy-check} enforces the redundancy rule. The function $ensure\_node$ called on line~\ref{alg:apply:ensure-node} serves two purposes:
+still reduced, redundant and duplicate nodes need to be eliminated. The $if$ statement on
+line~\ref{alg:apply:redundancy-check} enforces the redundancy rule. The function $ensure\_node$ called on
+line~\ref{alg:apply:ensure-node} serves two purposes:
 \begin{itemize}
     \item Create a new node for the given variable $v$, low successor $l$ and high successor $h$
     \item Check for duplicities and create this node if and only if it is unique to the BDD. Return an existing node
@@ -249,8 +254,9 @@ iteration, an item is popped from the stack, and we loop until the stack is empt
 results.
 
 If the task was not processed yet, push it back to the task stack with both of its successors\footnote{The same
-strategy is used here as in Algorithm~\ref{alg:apply} (lines~\ref{alg:apply:min-var-start} through~\ref{alg:apply:min-var-end}).}. If it was processed, the first two items can be popped from the result stack because
-they are the new low and high nodes.
+strategy is used here as in Algorithm~\ref{alg:apply} (lines~\ref{alg:apply:min-var-start}
+through~\ref{alg:apply:min-var-end}).}. If it was processed, the first two items can be popped from the result stack
+because they are the new low and high nodes.
 
 However, implementing the same using a breadth-first search (BFS) is significantly more difficult. The obvious
 difference is using a first-in, first-out (FIFO) data structure --- such as a queue. But keeping the resulting BDD a
@@ -258,10 +264,10 @@ ROBDD requires a two-phase traversal. First, the graph is traversed from top to 
 later processing. This is the \textbf{expansion phase}. Here, the task cache can be replaced by ensuring that only
 unique tasks are created.
 
-The second phase (the \textbf{reduction phase}) traverses the graph from the bottom up. The created tasks are processed
-in reverse order of their creation. This phase is similar to the $apply$ operation we are familiar with. In this
-stage, we must ensure that the node relationships are correctly aligned with the tasks that were rid of duplicities
-in the previous step.
+The second phase (the \textbf{reduction phase}) traverses the graph from the bottom up. The created tasks are
+processed in reverse order of their creation. This phase is similar to the $apply$ operation we are familiar with. In
+this stage, we must ensure that the node relationships are correctly aligned with the tasks that were rid of
+duplicities in the previous step.
 
 \paragraph{Terminology}
 In this text, we use the terms DFS (depth-first search) and BFS (breadth-first search) to refer to the exploration

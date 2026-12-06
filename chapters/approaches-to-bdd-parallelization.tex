@@ -38,7 +38,8 @@ their reimplementations).
 
 The most crucial component is the \texttt{core} crate, which consists mainly of trait\footnote{A trait is like an
 interface that data types can implement. When a type implements a trait, it can be treated abstractly as that trait
-using generics or trait objects~\cite[keyword.trait]{rust-docs}.} definitions that formalize the key concepts of DDs~\cite{oxidd}. To use OxiDD as a full-fledged library with a default implementation, use the \texttt{oxidd} crate.
+using generics or trait objects~\cite[keyword.trait]{rust-docs}.} definitions that formalize the key concepts of
+DDs~\cite{oxidd}. To use OxiDD as a full-fledged library with a default implementation, use the \texttt{oxidd} crate.
 
 The most significant data structure of the framework is the \texttt{Manager} implemented in the
 \texttt{manager-index} and \texttt{manager-pointer} crates. It stores all nodes of a DD and ensures their uniqueness
@@ -129,19 +130,20 @@ executed recursively in parallel, but because task creation overhead is negligib
 recursion-depth cutoff as OxiDD does.
 
 Unlike OxiDD, which uses two data structures for node handling, the unique table and node store, Sylvan uses a single
-unique node hash table. This hash table is a custom-implemented lock-free structure that is internally split
-into a hash array and a data array (in contrast to OxiDD's leveled Mutex-protected data structure). The idea is that
-the location of the decision diagram node in the data array is used for the node identifier and that nodes can be
+unique node hash table. This hash table is a custom-implemented lock-free structure that is internally split into a
+hash array and a data array (in contrast to OxiDD's leveled Mutex-protected data structure). The idea is that the
+location of the decision diagram node in the data array is used for the node identifier and that nodes can be
 reinserted into the hash array without changing the node identifier. This is important, since garbage collection is
 performed often and node identifiers should remain unchanged during garbage collection, i.e., nodes should not be
 moved~\cite{sylvan}.
 
-Garbage collection in Sylvan is performed concurrently. A "walk the line" strategy~\cite[subsec. 4.2.1]{sylvan-thesis} is used to deal with hash collisions. When the currently running algorithm cannot
-locate a free bucket within the first K buckets, typically at 80-95\% hash table occupancy, garbage collection is
-triggered~\cite{sylvan}. When this happens, Sylvan sends a "stop-the-world" interruption. The operation cache and the
-hash array are cleared, and all workers begin marking all live nodes (those referenced by other nodes) while keeping
-track of their sum. The dead nodes are removed, the size of the hash table and the operation cache is optionally
-increased, and the marked nodes are rehashed. This approach is called "mark-and-sweep".
+Garbage collection in Sylvan is performed concurrently. A "walk the line"
+strategy~\cite[subsec. 4.2.1]{sylvan-thesis} is used to deal with hash collisions. When the currently running
+algorithm cannot locate a free bucket within the first K buckets, typically at 80-95\% hash table occupancy, garbage
+collection is triggered~\cite{sylvan}. When this happens, Sylvan sends a "stop-the-world" interruption. The operation
+cache and the hash array are cleared, and all workers begin marking all live nodes (those referenced by other nodes)
+while keeping track of their sum. The dead nodes are removed, the size of the hash table and the operation cache is
+optionally increased, and the marked nodes are rehashed. This approach is called "mark-and-sweep".
 
 Despite these implementation differences, both libraries rely on the same parallel, work-stealing model across BDDs,
 MTBDDs, and ZDDs --- with Sylvan additionally supporting List Decision Diagrams (LDDs) for encoding integer vectors

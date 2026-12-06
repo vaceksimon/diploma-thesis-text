@@ -2,9 +2,9 @@
 \label{chap:bdd}
 
 A Binary Decision Diagram (BDD) is an abstract data type representing a Boolean function, offering convenient
-creation, manipulation, and analysis of Boolean functions in symbolic form \cite{bdds}. A BDD is a directed acyclic
+creation, manipulation, and analysis of Boolean functions in symbolic form~\cite{bdds}. A BDD is a directed acyclic
 graph structure widely used in formal design verification, test generation, and logic synthesis that provides an
-algorithmic basis for symbolic model checkers \cite{bfs-bdd, bdds}.
+algorithmic basis for symbolic model checkers~\cite{bfs-bdd, bdds}.
 
 A BDD is a collection of nodes (or vertices) interconnected with each other by links (or edges). In a BDD, leaf nodes
 are called terminal nodes and are labeled with the Boolean values 0 and 1. The non-terminal nodes are referred to as
@@ -12,7 +12,7 @@ inner nodes. Each inner node is labeled with a Boolean variable $x_i$. An inner 
 a low link and a high link. When traversing the BDD, the chosen link depends on the valuation of $x_i$, $v(x_i)$. A
 low link corresponds to $v(x_i)=0$ while a high link to $v(x_i)=1$.
 
-A simple BDD representing a single variable $x$ is depicted in Figure \ref{fig:simple-bdd}. The BDD contains two
+A simple BDD representing a single variable $x$ is depicted in Figure~\ref{fig:simple-bdd}. The BDD contains two
 terminal nodes, $0$ and $1$, which are depicted as squares. As a convention, all inner nodes use circles. In this
 case, there is a single inner node with variable $x$. The high links are marked with a solid line and low links with
 a dashed line. For $v(x) = 0$, the low link is followed to the corresponding terminal node $0$.
@@ -31,7 +31,7 @@ Consider the following Boolean function:
 \end{equation}
 
 Function $f$ performs AND and OR on a vector of variables $X=(x_1, x_2, x_3)$. An example of a BDD representing this
-function is portrayed in Figure \ref{fig:bdd}. In this case, the root node contains $x_2$. This particular BDD has
+function is portrayed in Figure~\ref{fig:bdd}. In this case, the root node contains $x_2$. This particular BDD has
 three interesting properties:
 
 \begin{figure}
@@ -59,24 +59,21 @@ introduce some restrictions to a BDD.
 \section{Types of BDDs}
 \label{chap:bdd:types}
 
-The points mentioned above lay the foundation for this section. An \textit{Ordered BDD} in subsection
-\ref{chap:bdd:types:obdd} is a solution to point \ref{item:ordering}. Points \ref{item:redundancy} and
-\ref{item:duplicate} are addressed by a \textit{Reduced Ordered BDD} described in subsection
-\ref{chap:bdd:types:robdd}.
+The points mentioned above lay the foundation for this section. An \textit{Ordered BDD} in subsection~\ref{chap:bdd:types:obdd} is a solution to point~\ref{item:ordering}. Points~\ref{item:redundancy} and~\ref{item:duplicate} are addressed by a \textit{Reduced Ordered BDD} described in subsection~\ref{chap:bdd:types:robdd}.
 
 
 \subsection{Ordered BDD}
 \label{chap:bdd:types:obdd}
 
-The point \ref{item:ordering} outlines variables scattered in a seemingly random order. This makes the layer-by-layer
+The point~\ref{item:ordering} outlines variables scattered in a seemingly random order. This makes the layer-by-layer
 breadth-first processing more challenging. An OBDD enforces a fixed variable ordering restriction. Let's assume a
 total ordering of variables $x_n < x_{n+1} < \ldots < x_{n+k}$ where the variable of terminal nodes in this ordering is
-assumed to be $\infty$, so that $\infty > x_{n+k}$ \cite{ruddy}. A fixed variable ordering guarantees that traversing
+assumed to be $\infty$, so that $\infty > x_{n+k}$~\cite{ruddy}. A fixed variable ordering guarantees that traversing
 the BDD encounters the variables in a certain order. This new property allows the graph to be structured
 level-by-level, with one level per variable. This enables level-wise memory management and breadth-first manipulation
-algorithms \cite{bfs-bdd, oxidd}.
+algorithms~\cite{bfs-bdd, oxidd}.
 
-Figure \ref{fig:obdd} displays the function $f$ of (\ref{eq:example}) as an OBDD with the previously stated variable
+Figure~\ref{fig:obdd} displays the function $f$ of (\ref{eq:example}) as an OBDD with the previously stated variable
 ordering. It is evident that nodes with variables $x_1$ and $x_2$ have swapped places, and that the redundant node
 with $x_3$ was eliminated because the ordering $x_3 \nless x_3$ was violated.
 
@@ -92,7 +89,7 @@ with $x_3$ was eliminated because the ordering $x_3 \nless x_3$ was violated.
 \subsection{Reduced Ordered BDD}
 \label{chap:bdd:types:robdd}
 
-As per points \ref{item:redundancy} and \ref{item:duplicate}, these are eliminated with further restrictions applied
+As per points~\ref{item:redundancy} and~\ref{item:duplicate}, these are eliminated with further restrictions applied
 to an OBDD. A \textit{Reduced Ordered Binary Decision Diagram} (ROBDD) is defined by the following rules:
 \begin{itemize}
     \item There are no redundant nodes. Such is a node $a$ for which $high(a) = low(a)$
@@ -104,14 +101,14 @@ to an OBDD. A \textit{Reduced Ordered Binary Decision Diagram} (ROBDD) is define
     \end{itemize}
 \end{itemize}
 
-The ROBDD is a canonical form for Boolean functions \cite{bdds}. That is, for a given variable ordering, every
-Boolean function over these variables has a unique (up to isomorphism) representation as a reduced OBDD \cite{bdds}.
+The ROBDD is a canonical form for Boolean functions~\cite{bdds}. That is, for a given variable ordering, every
+Boolean function over these variables has a unique (up to isomorphism) representation as a reduced OBDD~\cite{bdds}.
 The greatest advantage of this representation is its compactness, which reduces the memory footprint, as well as
 testability for correctness in libraries.
 
-The ROBDD representation of our example OBDD is in Figure \ref{fig:robdd}. The redundant node with $x_3$ was removed,
+The ROBDD representation of our example OBDD is in Figure~\ref{fig:robdd}. The redundant node with $x_3$ was removed,
 and the other $x_3$ nodes were merged into a single node. Had we chosen a different variable ordering, for example
-$x_n > x_{n+1} > \ldots > x_{n+k}$, the ROBDD would be the one displayed in Figure \ref{fig:robdd-reordered}.
+$x_n > x_{n+1} > \ldots > x_{n+k}$, the ROBDD would be the one displayed in Figure~\ref{fig:robdd-reordered}.
 
 \begin{figure}
     \centering
@@ -124,13 +121,13 @@ $x_n > x_{n+1} > \ldots > x_{n+k}$, the ROBDD would be the one displayed in Figu
     \centering
     \includegraphics[width=0.25\linewidth]{figures/example-robdd-reordered.pdf}
     \caption{Reduced Ordered Binary Decision Diagram representing Boolean function $(x_1 \land x_2) \lor x_3$ with
-        variable ordering reversed to the one of \ref{fig:robdd}.}
+        variable ordering reversed to the one of~\ref{fig:robdd}.}
     \label{fig:robdd-reordered}
 \end{figure}
 
 There are other BDD types with further restrictions or modified properties, such as a \textit{Multi-Terminal BDD}
 (MTBDD), which allows for additional leaf nodes, besides $0$ and $1$, or a \textit{Multi-valued DD} (MDD), which is a
-generalization of a BDD to other domains beyond the Boolean domain \cite{sylvan}. All of these types are, however,
+generalization of a BDD to other domains beyond the Boolean domain~\cite{sylvan}. All of these types are, however,
 outside the scope of this Thesis. The remainder of this text focuses exclusively on ROBDD. The terms BDD and ROBDD
 will be used interchangeably from this point forward.
 
@@ -139,7 +136,7 @@ will be used interchangeably from this point forward.
 
 A BDD is a convenient representation for satisfiability testing, equivalence checking, and performing Boolean
 operations. Applying a Boolean operation (such as AND, OR, XOR) on two BDDs is one of the key operations of
-the BDD interface \cite{bfs-bdd}. This operation, referred to as \textit{apply}, is the primary focus of this Thesis.
+the BDD interface~\cite{bfs-bdd}. This operation, referred to as \textit{apply}, is the primary focus of this Thesis.
 $apply$ takes three arguments: two BDDs and the Boolean operation. The product is then also a BDD. To better
 illustrate this, consider these Boolean functions:
 
@@ -151,7 +148,7 @@ illustrate this, consider these Boolean functions:
 
 Function $h$ in \eqref{eq:apply-result} is the product of applying the conjunction operation to functions $f$ and
 $g$. After substituting $f$ and $g$ with their definitions and simplifying the expression, we are left with  $h(x_1,
-x_2, x_3) = x_1 \lor (x_2 \land x_3)$. In terms of BDD, this operation is illustrated in Figure \ref{fig:apply}.
+x_2, x_3) = x_1 \lor (x_2 \land x_3)$. In terms of BDD, this operation is illustrated in Figure~\ref{fig:apply}.
 
 \begin{figure}
     \centering
@@ -160,7 +157,7 @@ x_2, x_3) = x_1 \lor (x_2 \land x_3)$. In terms of BDD, this operation is illust
     \label{fig:apply}
 \end{figure}
 
-Most commonly, $apply$ is implemented using recursion, which is easier to demonstrate. Algorithm \ref{alg:apply}
+Most commonly, $apply$ is implemented using recursion, which is easier to demonstrate. Algorithm~\ref{alg:apply}
 presents the pseudocode of the $apply$ operation. $apply$ returns the root node of the resulting BDD and takes three
 arguments:
 \begin{enumerate}
@@ -171,13 +168,12 @@ arguments:
 
 Both BDDs are traversed simultaneously in a depth-first manner from the top to the terminal nodes. Each recursive
 algorithm has a base condition to stop the recursion; in this case, it is when a terminal node of each BDD is
-reached. On line \ref{alg:apply:recursion-stop}, both of the nodes are used as arguments to the $op$ operation, and
+reached. On line~\ref{alg:apply:recursion-stop}, both of the nodes are used as arguments to the $op$ operation, and
 the result is returned to the previous call in the call stack.
 
-If neither or only one of the current nodes is terminal, the task cache is checked on line \ref{alg:apply:cache-get}.
+If neither or only one of the current nodes is terminal, the task cache is checked on line~\ref{alg:apply:cache-get}.
 This check prevents repeated computation of results that were already processed. A task cache is a commonly used
-optimization that reduces the complexity class of many BDD operations from exponential time to polynomial time
-\cite{sylvan}.
+optimization that reduces the complexity class of many BDD operations from exponential time to polynomial time~\cite{sylvan}.
 
 \begin{algorithm}
     \caption{Apply}\label{alg:apply}
@@ -219,15 +215,12 @@ optimization that reduces the complexity class of many BDD operations from expon
 \end{algorithm}
 
 For node pairs that have not been encountered before (or whose result was replaced due to the use of a lossy cache),
-the algorithm selects a path to continue. Line \ref{alg:apply:min-var-start} determines which BDD to expand further;
+the algorithm selects a path to continue. Line~\ref{alg:apply:min-var-start} determines which BDD to expand further;
 only the BDD with a lower variable is progressed (assuming the standard variable ordering). After the low and high
-node pairs of both BDDs are assigned, the $apply$ function is called recursively for both successors (lines
-\ref{alg:apply:apply-l} and \ref{alg:apply:apply-h}).
+node pairs of both BDDs are assigned, the $apply$ function is called recursively for both successors (lines~\ref{alg:apply:apply-l} and~\ref{alg:apply:apply-h}).
 
 Once both the low and high successors are known, the new resulting node can be created. To keep the resulting BDD
-still reduced, redundant and duplicate nodes need to be eliminated. The $if$ statement on line
-\ref{alg:apply:redundancy-check} enforces the redundancy rule. The function $ensure\_node$ called on line
-\ref{alg:apply:ensure-node} serves two purposes:
+still reduced, redundant and duplicate nodes need to be eliminated. The $if$ statement on line~\ref{alg:apply:redundancy-check} enforces the redundancy rule. The function $ensure\_node$ called on line~\ref{alg:apply:ensure-node} serves two purposes:
 \begin{itemize}
     \item Create a new node for the given variable $v$, low successor $l$ and high successor $h$
     \item Check for duplicities and create this node if and only if it is unique to the BDD. Return an existing node
@@ -256,8 +249,7 @@ iteration, an item is popped from the stack, and we loop until the stack is empt
 results.
 
 If the task was not processed yet, push it back to the task stack with both of its successors\footnote{The same
-strategy is used here as in Algorithm \ref{alg:apply} (lines \ref{alg:apply:min-var-start} through
-\ref{alg:apply:min-var-end}).}. If it was processed, the first two items can be popped from the result stack because
+strategy is used here as in Algorithm~\ref{alg:apply} (lines~\ref{alg:apply:min-var-start} through~\ref{alg:apply:min-var-end}).}. If it was processed, the first two items can be popped from the result stack because
 they are the new low and high nodes.
 
 However, implementing the same using a breadth-first search (BFS) is significantly more difficult. The obvious
@@ -279,8 +271,8 @@ graph traversal. Nevertheless, we adopt the conventional terminology due to its 
 science.
 
 \paragraph{}
-Further details are covered in Chapter \ref{chap:design:apply}. It is clear that BFS introduces new complexity to the
+Further details are covered in Chapter~\ref{chap:design:apply}. It is clear that BFS introduces new complexity to the
 operation. At the same time, it could benefit from parallel execution, in which multiple tasks are generated and
 processed by multiple worker threads simultaneously. Since the algorithm now traverses the graph twice, it is
 expected to perform worse than DFS implementations, but for certain inputs, this implementation might scale better.
-Chapter \ref{chap:comparisons-benchmarks} covers the findings.
+Chapter~\ref{chap:comparisons-benchmarks} covers the findings.

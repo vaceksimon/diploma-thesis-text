@@ -2,7 +2,7 @@
 \label{chap:design}
 
 In the previous chapter, we covered two BDD libraries that utilize parallelism in the \texttt{apply} operation
-(described in detail in Section \ref{chap:bdd:apply}). We focused mainly on the OxiDD framework. This is mainly due
+(described in detail in Section~\ref{chap:bdd:apply}). We focused mainly on the OxiDD framework. This is mainly due
 to its implementation in the Rust programming language, its inspiration from Sylvan, and how relatively new it is.
 In this chapter, we will go through the design of a BDD library that uses breadth-first-search parallelism.
 However, the scope of this library is focused on \texttt{apply} and its scalability. Therefore, the product should
@@ -24,13 +24,13 @@ either as a learning resource or as a baseline for further optimizations.
 
 \paragraph{Historical context}
 \label{chap:design:history}
-Several times in this text, a paper \cite{bfs-bdd} by Ochi, H., Yasuoka, K., and Yajima, S. was cited. The name
+Several times in this text, a paper~\cite{bfs-bdd} by Ochi, H., Yasuoka, K., and Yajima, S. was cited. The name
 would suggest it could provide a solid foundation for this work. However, it was published in 1993, so the problem
 it solved was memory capacity. Large BDDs had difficulty fitting in main memory (commonly referred to as RAM). The
 paper specifically mentions the Sun SPARCstation 10 workstation, which had 64 MB of RAM. The researchers proposed
 a 1 GB virtual space that combined RAM with secondary storage on a 1 GB hard disk drive. Their solution lies in
 organizing all nodes and hash tables strictly by variable level in contiguous blocks on disk. The nodes in the
-same level are loaded from disk to main memory, processed, and written back to disk \cite{bfs-bdd}.
+same level are loaded from disk to main memory, processed, and written back to disk~\cite{bfs-bdd}.
 
 In today's age, even low-end personal laptops have at least 4 GB of RAM, let alone professional workstations used
 for BDD computations, which are equipped with hundreds of GB of main memory. Although memory consumption concerns
@@ -48,8 +48,7 @@ Section~\ref{chap:other-impls:oxidd}). Since memory optimizations are taken into
 focus of the work, the shared representation is the more reasonable choice for its memory savings, and its
 implementation is not particularly difficult.
 
-The cornerstone of all data structures is the representation of BDD primitives, such as a Node. Listing
-\ref{lst:key-definitions} depicts structures \texttt{NodeId}, \texttt{Variable}, and \texttt{Node}. For
+The cornerstone of all data structures is the representation of BDD primitives, such as a Node. Listing~\ref{lst:key-definitions} depicts structures \texttt{NodeId}, \texttt{Variable}, and \texttt{Node}. For
 simplicity's sake, the visibility modifiers and attribute macros are omitted. This representation is inspired by
 the LibBdd \footnote{\url{https://github.com/sybila/biodivine-lib-bdd}} library.
 
@@ -71,10 +70,9 @@ Each node has an assigned variable and references to its successors (hereafter r
 than direct references, these identifiers act as keys into the library's node hash map. You may notice that
 \texttt{NodeId} and \texttt{Variable} use the \texttt{struct} keyword instead of \texttt{type}. This pattern,
 called Newtype, offers the benefit that the new type can expose a public API that is different from the API of the
-private inner type \cite[ch. 20]{rust-book}.
+private inner type~\cite[ch. 20]{rust-book}.
 
-The representation of a BDD, or rather a collection of BDDs, is contained in a structure \texttt{Bdd} (Listing
-\ref{lst:bdd-definition}). This type is similar to OxiDD's \texttt{Manager} (Listing \ref{lst:manager-struct}), but
+The representation of a BDD, or rather a collection of BDDs, is contained in a structure \texttt{Bdd} (Listing~\ref{lst:bdd-definition}). This type is similar to OxiDD's \texttt{Manager} (Listing~\ref{lst:manager-struct}), but
 it does not keep track of used variables. Nor does it remember the root nodes of each contained BDD, so it is up to
 the user to maintain the root node IDs. It has two hash table fields: \texttt{nodes}, which is the node storage,
 and its counterpart, \texttt{node\_table}. The latter is essentially its copy with its keys and values swapped.

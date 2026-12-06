@@ -3,7 +3,7 @@
 
 In this chapter, we will go over existing BDD libraries that use parallel execution of the \texttt{apply} operation.
 We will explore their design and implementation and assess their strengths and weaknesses. The most prominent BDD
-libraries are in Table \ref{tab:bdd-libraries}. All of these libraries are written in low-level programming languages
+libraries are in Table~\ref{tab:bdd-libraries}. All of these libraries are written in low-level programming languages
 --- either C or Rust. Only the last two of all the listed libraries implement parallelism: OxiDD and Sylvan. An
 overview of both these libraries is presented in the following sections. %% TODO add versions of the libraries I'm discussing
 
@@ -29,23 +29,22 @@ overview of both these libraries is presented in the following sections. %% TODO
 \label{chap:other-impls:oxidd}
 
 OxiDD presents itself as a Decision Diagram framework rather than a library. It focuses on safety, concurrency, and
-modularity, and provides powerful abstractions to support its extensibility \cite{oxidd}. The modular architecture
+modularity, and provides powerful abstractions to support its extensibility~\cite{oxidd}. The modular architecture
 means that the implementation is split into multiple crates\footnote{Crates are the fundamental compilation unit of
-Rust code, and can be seen as libraries or projects \cite[keyword.crate]{rust-docs}.} within the same project. Each
+Rust code, and can be seen as libraries or projects~\cite[keyword.crate]{rust-docs}.} within the same project. Each
 crate exposes part of the public API that can be reimplemented to, for example, support another BDD type --- such as
 MTBDD. In practice, this means you don't add OxiDD as a whole dependency, but rather the individual OxiDD crates (or
 their reimplementations).
 
 The most crucial component is the \texttt{core} crate, which consists mainly of trait\footnote{A trait is like an
 interface that data types can implement. When a type implements a trait, it can be treated abstractly as that trait
-using generics or trait objects \cite[keyword.trait]{rust-docs}.} definitions that formalize the key concepts of DDs
-\cite{oxidd}. To use OxiDD as a full-fledged library with a default implementation, use the \texttt{oxidd} crate.
+using generics or trait objects~\cite[keyword.trait]{rust-docs}.} definitions that formalize the key concepts of DDs~\cite{oxidd}. To use OxiDD as a full-fledged library with a default implementation, use the \texttt{oxidd} crate.
 
 The most significant data structure of the framework is the \texttt{Manager} implemented in the
 \texttt{manager-index} and \texttt{manager-pointer} crates. It stores all nodes of a DD and ensures their uniqueness
-via a unique table \cite{oxidd}. The difference between these two crates is that \texttt{manager-index} uses 32-bit
+via a unique table~\cite{oxidd}. The difference between these two crates is that \texttt{manager-index} uses 32-bit
 unsigned integers to represent edges. The latter offers more flexibility if 32 bits are not enough and nodes are
-referenced by pointers. Listing \ref{lst:manager-struct} defines the \texttt{Manager} structure, whose key fields are
+referenced by pointers. Listing~\ref{lst:manager-struct} defines the \texttt{Manager} structure, whose key fields are
 examined below.
 
 
@@ -73,7 +72,7 @@ from data structures), but essentially boils down to the type \texttt{Vec<Mutex<
 represents a level of the BDD. Note that the level does not necessarily refer to a specific variable. OxiDD supports
 variable reordering by swapping levels in DDs\footnote{Currently, the \texttt{reorder} crate implements functionality
 to establish a given variable order, e.g., harmonize variable orders of different DDs or impose a static variable
-order heuristic \cite{oxidd}.}. To maintain synchronization between levels and actual variables, \texttt{Manager}
+order heuristic~\cite{oxidd}.}. To maintain synchronization between levels and actual variables, \texttt{Manager}
 holds a \texttt{var\_level\_map}. The \texttt{RawTable} is a custom-implemented OxiDD hash table. However, it does not
 hold the nodes directly; rather, it holds node IDs --- references to the node store.
 
@@ -85,11 +84,11 @@ executed only if all free space in the node store is depleted, during variable r
 
 It is important to mention that OxiDD utilizes a \textit{shared representation}. When a single BDD represents
 multiple Boolean functions via multiple root handles, it is a shared representation. In a \textit{split
-representation}, each function has a separate OBDD, and each graph has a single root \cite{bdds, bfs-bdd, bdds-older}.
+representation}, each function has a separate OBDD, and each graph has a single root~\cite{bdds, bfs-bdd, bdds-older}.
 
 Finally, the \texttt{apply} operation. OxiDD uses recursion with a task-based work-stealing architecture. Up to a
 certain recursion threshold, tasks are split among the worker threads. After the limit is reached, a single-threaded
-algorithm is used \cite{oxidd} --- note that the process remains recursive, but no thread-level task splitting is
+algorithm is used~\cite{oxidd} --- note that the process remains recursive, but no thread-level task splitting is
 performed. Because BDDs are rarely balanced, when a thread finishes its shallow subgraph and should become idle, it
 tries to steal work from another thread and execute \texttt{apply} on a new subgraph. For this, the \texttt{rayon}
 crate\footnote{\url{https://crates.io/crates/rayon}} is used.
@@ -108,12 +107,12 @@ Before the operation begins, each thread is given a local portion of the store. 
 is this local store moved to the shared state and receives a new empty slot. The unique table that holds the node IDs
 for the node store has a Mutex per BDD level. Lock-free hash tables with atomic operations enable multiple threads to
 read and write simultaneously. In this case, the Mutex is used to lock the entire level while the table is grown on
-demand. This blocking exclusive access is identified as a potential bottleneck for the operation \cite{oxidd}.
+demand. This blocking exclusive access is identified as a potential bottleneck for the operation~\cite{oxidd}.
 
 The apply cache is the most frequently used data structure during calculation. In the OxiDD implementation, the hash
 table is fixed-size. Table synchronization is performed via a spinlock\footnote{A spinlock is a mutex lock where a
 waiting thread loops continuously ("spins") checking for availability rather than yielding control to the CPU
-scheduler, avoiding the overhead of a context switch when locks are held for short durations \cite{os-concepts}.}.
+scheduler, avoiding the overhead of a context switch when locks are held for short durations~\cite{os-concepts}.}.
 When the lock is held by another thread, waiting to obtain the lock is too costly, so the result is recomputed
 instead.
 
@@ -125,7 +124,7 @@ The Sylvan library is a high-performance C library for BDD manipulation. Its arc
 (although Sylvan predates it). For this reason, we will focus on the differences between these two libraries in this
 subsection. Sylvan also utilizes a work-stealing parallel framework, C-written \texttt{Lace}
 \footnote{\url{https://trolando.github.io/lace}} based around a concurrent task deque which minimizes interactions
-between workers and with the shared memory \cite{sylvan, sylvan-thesis}. The \texttt{apply} operation is also
+between workers and with the shared memory~\cite{sylvan, sylvan-thesis}. The \texttt{apply} operation is also
 executed recursively in parallel, but because task creation overhead is negligible, Sylvan does not need an explicit
 recursion-depth cutoff as OxiDD does.
 
@@ -135,12 +134,11 @@ into a hash array and a data array (in contrast to OxiDD's leveled Mutex-protect
 the location of the decision diagram node in the data array is used for the node identifier and that nodes can be
 reinserted into the hash array without changing the node identifier. This is important, since garbage collection is
 performed often and node identifiers should remain unchanged during garbage collection, i.e., nodes should not be
-moved \cite{sylvan}.
+moved~\cite{sylvan}.
 
-Garbage collection in Sylvan is performed concurrently. A "walk the line" strategy
-\cite[subsec. 4.2.1]{sylvan-thesis} is used to deal with hash collisions. When the currently running algorithm cannot
+Garbage collection in Sylvan is performed concurrently. A "walk the line" strategy~\cite[subsec. 4.2.1]{sylvan-thesis} is used to deal with hash collisions. When the currently running algorithm cannot
 locate a free bucket within the first K buckets, typically at 80-95\% hash table occupancy, garbage collection is
-triggered \cite{sylvan}. When this happens, Sylvan sends a "stop-the-world" interruption. The operation cache and the
+triggered~\cite{sylvan}. When this happens, Sylvan sends a "stop-the-world" interruption. The operation cache and the
 hash array are cleared, and all workers begin marking all live nodes (those referenced by other nodes) while keeping
 track of their sum. The dead nodes are removed, the size of the hash table and the operation cache is optionally
 increased, and the marked nodes are rehashed. This approach is called "mark-and-sweep".

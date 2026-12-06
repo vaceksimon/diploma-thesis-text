@@ -114,7 +114,8 @@ pair of nodes from both BDDs.
 
 Iterative DFS controls execution using a stack, pushing new
 tasks and popping them for processing until the stack is empty. In BFS, the stack is replaced with a queue, but
-the rest remains essentially the same. This works only if executed by a single thread because the data structure, from now on referred to generally as a task list, being empty is no longer a valid termination condition.
+the rest remains essentially the same. This works only if executed by a single thread because the data structure,
+from now on referred to generally as a task list, being empty is no longer a valid termination condition.
 In a concurrent setting, the task list can be emptied mid-operation, for example, in the very beginning when the
 first task is removed for processing.
 

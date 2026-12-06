@@ -58,17 +58,34 @@
     advisor     = {RNDr. Samuel Pastva, Ph.D.},
     title       = {Breadth-first-search parallelization of Binary Decision Diagrams in Rust},
     TeXtitle    = {Breadth-first-search parallelization of Binary Decision Diagrams in Rust},
-    keywords    = {BDD, parallelization, concurrency, TODO ...},
-    TeXkeywords = {BDD, parallelization, concurrency, TODO \ldots},
-    abstract    = {
-        In formal verification, a widely used representation is a Binary Decision Diagram. This directed acyclic graph allows manipulation of Boolean functions.
-
-        This data structure typically contains a large number of nodes, on the order of thousands, even tens of millions. Operations on such a large graph are very time-consuming. There are many libraries that offer BDD solutions, but only a few multi-threaded implementations.
-        
-        In this Thesis, we will explore the design of a concurrent BDD implementation. // TODO
+    keywords    = {
+        Binary Decision Diagram, BDD, ROBDD, apply operation, breadth-first search, BFS, parallelization,
+        concurrency, multithreading, Rust
     },
-    thanks      = {%
-      I would like to thank my supervisor, RNDr. Samuel Pastva, Ph.D., for his leadership and support TODO...
+    TeXkeywords = {
+        Binary Decision Diagram, BDD, ROBDD, apply operation, breadth-first search, BFS, parallelization,
+        concurrency, multithreading, Rust
+    },
+    abstract    = {
+        A Binary Decision Diagram (BDD) is a directed acyclic graph that represents a Boolean function in a compact
+        symbolic form. BDDs are widely used in areas such as formal verification, symbolic model checking, and logic
+        synthesis, where one of the fundamental operations is \texttt{apply}, which combines two BDDs under a Boolean
+        operation, such as conjunction, yielding the BDD representing the combined function.
+
+        The BDDs that arise in practice routinely contain hundreds of thousands, or even tens of millions, of nodes,
+        which makes \texttt{apply} time-consuming on graphs of this size. One way to reduce this cost is to exploit
+        multi-core hardware: existing parallel BDD implementations distribute a recursive, depth-first \texttt{apply}
+        across worker threads.
+
+        This Thesis investigates an alternative based on breadth-first traversal, which processes the diagram level
+        by level and thereby exposes large sets of independent tasks suitable for parallel execution. We design and
+        implement a two-phase breadth-first \texttt{apply} in Rust --- an expansion phase that traverses both
+        diagrams top-down to generate tasks, and a reduction phase that constructs the resulting BDD bottom-up ---
+        and evaluate how well it scales with the number of threads.
+    },
+    thanks      = {
+      I would like to thank my supervisor, RNDr. Samuel Pastva, Ph.D., for his guidance, patience, and valuable
+      feedback throughout the course of this work.
     },
     bib         = bibliography.bib,
     %% Remove the following line to use the JVS 2018 faculty logo.

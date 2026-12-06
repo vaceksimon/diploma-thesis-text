@@ -2,15 +2,38 @@
 \markright{\textsc{Introduction}}
 \addcontentsline{toc}{chapter}{Introduction}
 
-BDDs are pretty cool, but heavy on the computation, here are top 3 reasons why: // TODO
+A Binary Decision Diagram (BDD) is a data structure that represents a Boolean function as a directed acyclic graph.
+BDDs are a widely used representation in areas such as formal verification, symbolic model checking, logic synthesis,
+and test generation, where they allow Boolean functions to be constructed, manipulated, and analyzed in a compact
+symbolic form.
 
-In Chapter~\ref{chap:bdd} we talk theory
+This compactness, however, has limits. The BDDs that arise in practice routinely contain hundreds of thousands, or
+even tens of millions, of nodes, and operations on graphs of this size can be time-consuming. One of the fundamental
+operations on BDDs is \texttt{apply}, which combines two BDDs under a Boolean operation (such as conjunction or
+disjunction) to produce a new BDD. It serves as a building block for many higher-level computations, and it is the
+operation this Thesis focuses on.
 
-In Chapter~\ref{chap:other-impls} we discuss other parallel implementations
+One way to reduce the cost of these computations is to distribute the work across multiple processor cores. Despite the
+prevalence of multi-core hardware, most established BDD libraries remain strictly single-threaded, and only a handful
+parallelize their operations. The two most prominent parallel libraries, OxiDD and Sylvan, both build on a recursive, depth-first \texttt{apply}
+distributed across worker threads through a work-stealing scheduler.
 
-In Chapter~\ref{chap:design} we outline the key principles used 
+Depth-first recursion is not the only way to traverse a BDD. An alternative is breadth-first manipulation, in which the
+diagram is processed level by level. This strategy has a property that is useful for parallelization: processing the
+graph in levels exposes large sets of independent tasks that can be handed to many worker threads at once. This Thesis
+investigates whether that property can be turned into a scalable parallel \texttt{apply}. Concretely, we design and
+implement a two-phase breadth-first \texttt{apply} --- an expansion phase that traverses both diagrams top-down to
+generate tasks, and a reduction phase that constructs the resulting BDD bottom-up --- and we assess how well it
+scales with the number of threads.
 
-In Chapter~\ref{chap:impl} we delve deeper in the details such as termination detection 
+The implementation is written in Rust, whose ownership model and concurrency guarantees make it well suited to
+correct parallel programming. Its scope is deliberately narrow, limited to the \texttt{apply} operation rather than the
+full feature set of a general-purpose BDD library.
 
-In Chapter~\ref{chap:comparisons-benchmarks} we assess the implementation 
-
+Chapter~\ref{chap:bdd} provides the theoretical background on Binary Decision Diagrams and the \texttt{apply}
+operation, establishing the concepts on which the rest of the text builds. Chapter~\ref{chap:other-impls} then examines
+how existing libraries approach parallelism, with OxiDD and Sylvan serving as the principal points of reference.
+Against this backdrop, Chapter~\ref{chap:design} presents the design of the breadth-first parallel library proposed in
+this Thesis, and Chapter~\ref{chap:impl} describes how that design is realized in practice. Finally,
+Chapter~\ref{chap:comparisons-benchmarks} evaluates the resulting implementation, assessing its performance and how
+well it scales.

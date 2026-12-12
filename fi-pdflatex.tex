@@ -69,7 +69,7 @@
     abstract    = {
         A Binary Decision Diagram (BDD) is a directed acyclic graph that represents a Boolean function in a compact
         symbolic form. BDDs are widely used in areas such as formal verification, symbolic model checking, and logic
-        synthesis, where one of the fundamental operations is \texttt{apply}, which combines two BDDs under a Boolean
+        synthesis. One of the fundamental operations is \texttt{apply}, which combines two BDDs under a Boolean
         operation, such as conjunction, yielding the BDD representing the combined function.
 
         The BDDs that arise in practice routinely contain hundreds of thousands, or even tens of millions, of nodes,
@@ -78,7 +78,7 @@
         across worker threads.
 
         This Thesis investigates an alternative based on breadth-first traversal, which processes the diagram level
-        by level and thereby exposes large sets of independent tasks suitable for parallel execution. We design and
+        by level, thereby exposing large sets of independent tasks suitable for parallel execution. We design and
         implement a two-phase breadth-first \texttt{apply} in Rust --- an expansion phase that traverses both
         diagrams top-down to generate tasks, and a reduction phase that constructs the resulting BDD bottom-up ---
         and evaluate how well it scales with the number of threads.
@@ -112,6 +112,7 @@
   breaklines      = true,
 }
 
+\usepackage{svg}
 
 \usepackage{floatrow} %% Putting captions above tables
 \floatsetup[table]{capposition=top}
@@ -157,7 +158,9 @@
 
 
 \appendix %% Start the appendices.
-\chapter{An appendix}
+\chapter{Contents of implementation}
 Here you can insert the appendices of your thesis.
+
+\chapter{Benchmarks}
 
 \end{document}

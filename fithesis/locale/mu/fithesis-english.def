@@ -61,10 +61,11 @@
   During the preparation of this thesis, I used the following AI tools:
   \begin{itemize}
       \item Grammarly for grammar checking,
-      \item Gemini to improve my writing style,
+      \item Gemini to improve my writing style and scale up the benchmarking graphs,
       \item Gemini Notebook to work with sources.
   \end{itemize}
-  I declare that I used these tools in accordance with the principles of academic integrity. I checked the content and took full responsibility for it.
+  I declare that I used these tools in accordance with the principles of academic integrity. I checked the content
+  and took full responsibility for it.
   }
 
 \gdef\thesis@english@assignment{%

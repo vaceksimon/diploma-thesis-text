@@ -1,2 +1,47 @@
 \chapter{Comparisons and benchmarks}
 \label{chap:comparisons-benchmarks}
+
+- Probably all is done in cache, not RAM and so cores are not fully utilized
+
+\begin{figure}[htbp]
+  \label{fig:benches:1k}
+  \centering
+  \includesvg[inkscapelatex=false, width=\textwidth]{figures/benches/1k-lines-scaled}
+  \caption{1k BDDs}
+\end{figure}
+
+- For two threads, based on the location of the data it is locked by one thread and the other is unable to proceed
+
+\begin{figure}[htbp]
+  \label{fig:benches:10k}
+  \centering
+  \includesvg[inkscapelatex=false, width=\textwidth]{figures/benches/10k-lines-scaled}
+  \caption{10k BDDs}
+\end{figure}
+
+- slight improvement
+
+\begin{figure}[htbp]
+  \label{fig:benches:100k}
+  \centering
+  \includesvg[inkscapelatex=false, width=\textwidth]{figures/benches/100k-lines-scaled}
+  \caption{100k BDDs}
+\end{figure}
+
+- for both this 1m and 100k we can see improvements up to 6 threads after which the time increases. This is probably because of the CPU architecture \cite{cpu}
+
+\begin{figure}[htbp]
+  \label{fig:benches:1m}
+  \centering
+  \includesvg[inkscapelatex=false, width=\textwidth]{figures/benches/1m-lines-scaled}
+  \caption{1m BDDs}
+\end{figure}
+
+- as you can see, the results are deterministic and not random
+
+\begin{figure}[htbp]
+  \label{fig:benches:violin}
+  \centering
+  \includesvg[inkscapelatex=false, width=\textwidth]{figures/benches/1m-violin-scaled}
+  \caption{1m BDDs violin}
+\end{figure}

@@ -10,8 +10,8 @@ symbolic form.
 This compactness, however, has limits. The BDDs that arise in practice routinely contain hundreds of thousands, or
 even tens of millions, of nodes, and operations on graphs of this size can be time-consuming. One of the fundamental
 operations on BDDs is \texttt{apply}, which combines two BDDs under a Boolean operation (such as conjunction or
-disjunction) to produce a new BDD. It serves as a building block for many higher-level computations, and it is the
-operation this Thesis focuses on.
+disjunction) to produce the combined BDD. It serves as a building block for many higher-level computations, and it is
+the operation this Thesis focuses on.
 
 One way to reduce the cost of these computations is to distribute the work across multiple processor cores. Despite the
 prevalence of multi-core hardware, most established BDD libraries remain strictly single-threaded, and only a handful

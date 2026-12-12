@@ -200,10 +200,15 @@ the \texttt{results} table.
 
 Ensuring the correctness of a parallel BDD implementation requires verifying both sequential invariants and thread-safe
 execution. Correctness is validated through two sets of tests: unit tests for basic invariants and, more
-importantly, comparison with another trusted implementation. For reference, we chose LibBdd. The unit tests include
-some test cases taken from the Ruddy implementation~\cite{ruddy}.
+importantly, comparison with another trusted implementation. For reference, we chose LibBdd. The unit tests incorporate
+two test cases from the Ruddy implementation~\cite{ruddy}, consisting of the basic apply invariants on two 3-node BDDs
+and the example illustrated in the text~\cite[Fig.~1.4]{ruddy}.
 
-The comparison tests require a dataset of various BDDs, which was provided by Samuel Pastva, the Thesis supervisor.
+The comparison tests require a dataset of various BDDs. This dataset is taken from a paper by Thomas Henzinger and
+Samuel Pastva~\cite{dataset}, the Thesis supervisor. It includes binary representations of BDDs containing up to 10
+million nodes\footnote{Available as \texttt{bdd-10M.zip} at \url{https://doi.org/10.5281/zenodo.7958052}.}. For
+testing, we used pairs with up to 1,000 nodes each.
+
 In each test, a pair of BDDs is deserialized; both libraries perform apply, and their results are compared for
 equivalence. Because LibBdd comes with tooling to deserialize test data and both libraries have similar
 representations, our library converts LibBdd's BDD into its own representation. A key difference between the two
@@ -221,6 +226,6 @@ two versions use a recursive and an iterative approach based on DFS. Since these
 in a single phase, no task list is created. To work around this, the \texttt{apply} operation accepts a task visitor.
 On each iteration, or one level of nesting in the recursive algorithm, the visitor records the task currently being
 processed. In the comparison tests, the visitor's set of visited tasks is compared to the reduction tasks. Both of the
-sequential implementations are tested against LibBdd in the same way as the parallel implementation. Since the
-sequential implementations' internal representations differ slightly from the parallel one, there is additional
-tooling to support the conversions as well.
+sequential implementations are tested against LibBdd on the same data set in the same way as the parallel
+implementation. Since the sequential implementations' internal representations differ slightly from the parallel one,
+there is additional tooling to support the conversions as well.

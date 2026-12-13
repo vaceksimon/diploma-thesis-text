@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"  standalone="no"?>
 <svg 
- viewBox="-45 -25 1215 900"
+ viewBox="-45 -25 1305 800"
  xmlns="http://www.w3.org/2000/svg"
  xmlns:xlink="http://www.w3.org/1999/xlink"
 >
@@ -228,12 +228,12 @@
 <g fill="none" color="white" stroke="black" stroke-width="4.00" stroke-linecap="butt" stroke-linejoin="miter">
 </g>
 <g fill="none" color="black" stroke="currentColor" stroke-width="4.00" stroke-linecap="butt" stroke-linejoin="miter">
-	<g transform="translate(145.00,805.00)" stroke="none" fill="black" font-family="Helvetica" font-size="36.00"  text-anchor="start">
-		<text><tspan font-family="Helvetica" >2,081x1,266</tspan></text>
+	<g transform="translate(1196.09,82.00)" stroke="none" fill="black" font-family="Helvetica" font-size="36.00"  text-anchor="start">
+    <text><tspan font-family="Helvetica">P<tspan baseline-shift="sub" font-size="0.7em">1</tspan></tspan></text>
 	</g>
 </g>
 <g fill="none" color="black" stroke="currentColor" stroke-width="4.00" stroke-linecap="butt" stroke-linejoin="miter">
-	<path stroke='rgb(178,  34,  34)'  d='M75.00,793.00 L130.00,793.00 M152.13,633.83 L240.11,608.22 L328.10,568.78 L416.08,557.71 L504.07,527.04 L592.06,505.57
+	<path stroke='rgb(178,  34,  34)'  d='M1145.14,70.00 L1187.70,70.00 M152.13,633.83 L240.11,608.22 L328.10,568.78 L416.08,557.71 L504.07,527.04 L592.06,505.57
 		L680.04,477.53 L768.03,457.70 L856.01,423.54 L944.00,406.91 L1031.98,370.48 L1119.97,339.97  '/></g>
 	</g>
 	<g id="gnuplot_plot_2"  fill="none"><title>gnuplot_plot_2</title>
@@ -258,12 +258,12 @@
 <g fill="none" color="white" stroke="rgb(178,  34,  34)" stroke-width="4.00" stroke-linecap="butt" stroke-linejoin="miter">
 </g>
 <g fill="none" color="black" stroke="currentColor" stroke-width="4.00" stroke-linecap="butt" stroke-linejoin="miter">
-	<g transform="translate(515.00,805.00)" stroke="none" fill="black" font-family="Helvetica" font-size="36.00"  text-anchor="start">
-		<text><tspan font-family="Helvetica" >3,306x1,683</tspan></text>
+	<g transform="translate(1196.09,136.00)" stroke="none" fill="black" font-family="Helvetica" font-size="36.00"  text-anchor="start">
+    <text><tspan font-family="Helvetica">P<tspan baseline-shift="sub" font-size="0.7em">2</tspan></tspan></text>
 	</g>
 </g>
 <g fill="none" color="black" stroke="currentColor" stroke-width="4.00" stroke-linecap="butt" stroke-linejoin="miter">
-	<path stroke='rgb( 46, 139,  87)'  d='M445.00,793.00 L500.00,793.00 M152.13,578.35 L240.11,538.41 L328.10,502.35 L416.08,487.90 L504.07,451.23 L592.06,426.48
+	<path stroke='rgb( 46, 139,  87)'  d='M1145.14,124.00 L1187.70,124.00 M152.13,578.35 L240.11,538.41 L328.10,502.35 L416.08,487.90 L504.07,451.23 L592.06,426.48
 		L680.04,391.54 L768.03,359.64 L856.01,324.36 L944.00,287.72 L1031.98,252.75 L1119.97,218.25  '/></g>
 	</g>
 	<g id="gnuplot_plot_4"  fill="none"><title>gnuplot_plot_4</title>
@@ -288,12 +288,12 @@
 <g fill="none" color="white" stroke="rgb( 46, 139,  87)" stroke-width="4.00" stroke-linecap="butt" stroke-linejoin="miter">
 </g>
 <g fill="none" color="black" stroke="currentColor" stroke-width="4.00" stroke-linecap="butt" stroke-linejoin="miter">
-	<g transform="translate(885.00,805.00)" stroke="none" fill="black" font-family="Helvetica" font-size="36.00"  text-anchor="start">
-		<text><tspan font-family="Helvetica" >6,466x3,267</tspan></text>
+	<g transform="translate(1196.09,190.00)" stroke="none" fill="black" font-family="Helvetica" font-size="36.00"  text-anchor="start">
+    <text><tspan font-family="Helvetica">P<tspan baseline-shift="sub" font-size="0.7em">3</tspan></tspan></text>
 	</g>
 </g>
 <g fill="none" color="black" stroke="currentColor" stroke-width="4.00" stroke-linecap="butt" stroke-linejoin="miter">
-	<path stroke='rgb(  0, 139, 139)'  d='M815.00,793.00 L870.00,793.00 M152.13,511.19 L240.11,451.12 L328.10,422.37 L416.08,398.85 L504.07,368.53 L592.06,344.47
+	<path stroke='rgb(  0, 139, 139)'  d='M1145.14,178.00 L1187.70,178.00 M152.13,511.19 L240.11,451.12 L328.10,422.37 L416.08,398.85 L504.07,368.53 L592.06,344.47
 		L680.04,305.78 L768.03,276.18 L856.01,233.80 L944.00,204.36 L1031.98,161.10 L1119.97,122.84  '/></g>
 	</g>
 	<g id="gnuplot_plot_6"  fill="none"><title>gnuplot_plot_6</title>
@@ -318,12 +318,12 @@
 <g fill="none" color="white" stroke="rgb(  0, 139, 139)" stroke-width="4.00" stroke-linecap="butt" stroke-linejoin="miter">
 </g>
 <g fill="none" color="black" stroke="currentColor" stroke-width="4.00" stroke-linecap="butt" stroke-linejoin="miter">
-	<g transform="translate(320.00,855.00)" stroke="none" fill="black" font-family="Helvetica" font-size="36.00"  text-anchor="start">
-		<text><tspan font-family="Helvetica" >6,658x3,852</tspan></text>
+	<g transform="translate(1196.09,244.00)" stroke="none" fill="black" font-family="Helvetica" font-size="36.00"  text-anchor="start">
+    <text><tspan font-family="Helvetica">P<tspan baseline-shift="sub" font-size="0.7em">4</tspan></tspan></text>
 	</g>
 </g>
 <g fill="none" color="black" stroke="currentColor" stroke-width="4.00" stroke-linecap="butt" stroke-linejoin="miter">
-	<path stroke='rgb(255, 215,   0)'  d='M250.00,843.00 L305.00,843.00 M152.13,559.32 L240.11,504.96 L328.10,466.94 L416.08,413.82 L504.07,361.33 L592.06,337.26
+	<path stroke='rgb(255, 215,   0)'  d='M1145.14,232.00 L1187.70,232.00 M152.13,559.32 L240.11,504.96 L328.10,466.94 L416.08,413.82 L504.07,361.33 L592.06,337.26
 		L680.04,296.02 L768.03,252.25 L856.01,210.12 L944.00,167.21 L1031.98,121.20 L1119.97,80.05  '/></g>
 	</g>
 	<g id="gnuplot_plot_8"  fill="none"><title>gnuplot_plot_8</title>
@@ -348,12 +348,12 @@
 <g fill="none" color="white" stroke="rgb(255, 215,   0)" stroke-width="4.00" stroke-linecap="butt" stroke-linejoin="miter">
 </g>
 <g fill="none" color="black" stroke="currentColor" stroke-width="4.00" stroke-linecap="butt" stroke-linejoin="miter">
-	<g transform="translate(700.00,855.00)" stroke="none" fill="black" font-family="Helvetica" font-size="36.00"  text-anchor="start">
-		<text><tspan font-family="Helvetica" >7,386x2,093</tspan></text>
+	<g transform="translate(1196.09,298.00)" stroke="none" fill="black" font-family="Helvetica" font-size="36.00"  text-anchor="start">
+    <text><tspan font-family="Helvetica">P<tspan baseline-shift="sub" font-size="0.7em">5</tspan></tspan></text>
 	</g>
 </g>
 <g fill="none" color="black" stroke="currentColor" stroke-width="4.00" stroke-linecap="butt" stroke-linejoin="miter">
-	<path stroke='rgb(  0,   0, 139)'  d='M630.00,843.00 L685.00,843.00 M152.13,510.53 L240.11,454.73 L328.10,424.99 L416.08,410.45 L504.07,381.63 L592.06,355.58
+	<path stroke='rgb(  0,   0, 139)'  d='M1145.14,286.00 L1187.70,286.00 M152.13,510.53 L240.11,454.73 L328.10,424.99 L416.08,410.45 L504.07,381.63 L592.06,355.58
 		L680.04,320.25 L768.03,289.69 L856.01,249.47 L944.00,216.83 L1031.98,176.74 L1119.97,138.93  '/></g>
 	</g>
 	<g id="gnuplot_plot_10"  fill="none"><title>gnuplot_plot_10</title>
@@ -391,11 +391,6 @@
 	</g>
 </g>
 <g fill="none" color="black" stroke="currentColor" stroke-width="2.00" stroke-linecap="butt" stroke-linejoin="miter">
-</g>
-<g fill="none" color="black" stroke="currentColor" stroke-width="2.00" stroke-linecap="butt" stroke-linejoin="miter">
-	<g transform="translate(592.05,24.00)" stroke="none" fill="black" font-family="Helvetica" font-size="36.00"  text-anchor="middle">
-		<text><tspan font-family="Helvetica" >BDDs 1k: Comparison</tspan></text>
-	</g>
 </g>
 <g fill="none" color="black" stroke="currentColor" stroke-width="2.00" stroke-linecap="butt" stroke-linejoin="miter">
 </g>

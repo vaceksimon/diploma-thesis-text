@@ -1,13 +1,55 @@
-\chapter{Comparisons and benchmarks}
-\label{chap:comparisons-benchmarks}
+\chapter{Benchmarks}
+\label{chap:benchmarks}
+
+To evaluate the performance of our library, we used
+\texttt{criterion}\footnote{\url{https://crates.io/crates/criterion}}, a statistics-driven benchmarking crate for
+Rust that samples execution times across many iterations to detect statistically significant performance regressions.
+For visualizing the resulting distributions, \texttt{crite\-rion} relies on
+\texttt{gnuplot}\footnote{\url{http://gnuplot.info/}}. Using \texttt{criterion}'s parameterized benchmarks, we
+evaluate the \texttt{apply} algorithm across different numbers of worker threads, collecting multiple execution
+samples per configuration to account for system-induced variance and runtime deviations.
+
+All benchmarks in this chapter are executed on a machine with 128 GB of main memory and a 12-core AMD Ryzen 9 9900X3D
+processor. This CPU implements the Zen 5 microarchitecture and uses the multi-chiplet design characteristic of the
+Zen family. Specifically, it distributes its 12 cores evenly across two separate Core Complex Dies (CCDs) of 6 cores
+each, connected via a central I/O die (following the topology introduced in earlier Ryzen generations). Each chiplet
+has its own L3 cache, with one chiplet equipped with an additional 64 MB of L3 cache. Communication within a single
+chiplet occurs at low latency via the shared local cache, whereas inter-chiplet communication must route through the
+central I/O die, resulting in higher latency~\cite{cpu}. This asymmetry is noticeable across higher thread counts in
+our benchmarks.
+
+The benchmarking suite uses the dataset from Binary Decision Diagrams on Modern Hardware\cite{dataset}, matching our
+testing setup. To evaluate parallel scaling, we hypothesized that adding worker threads would reduce execution time,
+yielding greater speedups for larger BDDs. Because task count and subgraph balance also affect parallel efficiency,
+we grouped the BDD pairs into four decimal orders of magnitude: thousands, tens of thousands, hundreds of thousands,
+and millions of nodes. For each benchmark, we collected 20 samples of the \texttt{apply} operation from the two
+smaller groups and 10 from the two larger groups.
+
+Figure \ref{fig:benches:1k} features the first benchmarked group. The real sizes are these:
+
+\begin{table}[htbp]
+  \begin{tabularx}{\textwidth}{lX}
+    \toprule
+    ID & BDD pair size \\
+    \midrule
+    P1 & 2,081x1,266 \\
+    P2 & 3,306x1,683 \\
+    P3 & 6,466x3,267 \\
+    P4 & 6,658x3,852 \\
+    P5 & 7,386x2,093 \\
+    \bottomrule
+  \end{tabularx}
+  \caption{ID to BDD pair size mapping}
+  \label{tab:benches:1k}
+\end{table}
 
 - Probably all is done in cache, not RAM and so cores are not fully utilized
 
 \begin{figure}[htbp]
   \label{fig:benches:1k}
   \centering
-  \includesvg[inkscapelatex=false, width=\textwidth]{figures/benches/1k-lines-scaled}
-  \caption{1k BDDs}
+  \includesvg[inkscapelatex=false, width=\textwidth]{figures/benches/1k-lines}
+  \caption{Parallel \texttt{apply} performance for $10^3$-node BDD pairs}
 \end{figure}
 
 - For two threads, based on the location of the data it is locked by one thread and the other is unable to proceed
@@ -15,8 +57,8 @@
 \begin{figure}[htbp]
   \label{fig:benches:10k}
   \centering
-  \includesvg[inkscapelatex=false, width=\textwidth]{figures/benches/10k-lines-scaled}
-  \caption{10k BDDs}
+  \includesvg[inkscapelatex=false, width=\textwidth]{figures/benches/10k-lines}
+  \caption{Parallel \texttt{apply} performance for $10^4$-node BDD pairs}
 \end{figure}
 
 - slight improvement
@@ -24,8 +66,8 @@
 \begin{figure}[htbp]
   \label{fig:benches:100k}
   \centering
-  \includesvg[inkscapelatex=false, width=\textwidth]{figures/benches/100k-lines-scaled}
-  \caption{100k BDDs}
+  \includesvg[inkscapelatex=false, width=\textwidth]{figures/benches/100k-lines}
+  \caption{Parallel \texttt{apply} performance for $10^5$-node BDD pairs}
 \end{figure}
 
 - for both this 1m and 100k we can see improvements up to 6 threads after which the time increases. This is probably because of the CPU architecture \cite{cpu}
@@ -33,8 +75,8 @@
 \begin{figure}[htbp]
   \label{fig:benches:1m}
   \centering
-  \includesvg[inkscapelatex=false, width=\textwidth]{figures/benches/1m-lines-scaled}
-  \caption{1m BDDs}
+  \includesvg[inkscapelatex=false, width=\textwidth]{figures/benches/1m-lines}
+  \caption{Parallel \texttt{apply} performance for $10^6$-node BDD pairs}
 \end{figure}
 
 - as you can see, the results are deterministic and not random
@@ -45,3 +87,5 @@
   \includesvg[inkscapelatex=false, width=\textwidth]{figures/benches/1m-violin-scaled}
   \caption{1m BDDs violin}
 \end{figure}
+
+- cudd results from the modern hardware paper

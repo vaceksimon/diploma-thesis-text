@@ -15,8 +15,8 @@ the operation this Thesis focuses on.
 
 One way to reduce the cost of these computations is to distribute the work across multiple processor cores. Despite the
 prevalence of multi-core hardware, most established BDD libraries remain strictly single-threaded, and only a handful
-parallelize their operations. The two most prominent parallel libraries, OxiDD and Sylvan, both build on a recursive, depth-first \texttt{apply}
-distributed across worker threads through a work-stealing scheduler.
+parallelize their operations. The two most prominent parallel libraries, OxiDD and Sylvan, both build on a recursive,
+depth-first \texttt{apply} distributed across worker threads through a work-stealing scheduler.
 
 Depth-first recursion is not the only way to traverse a BDD. An alternative is breadth-first manipulation, in which the
 diagram is processed level by level. This strategy has a property that is useful for parallelization: processing the
@@ -35,5 +35,5 @@ operation, establishing the concepts on which the rest of the text builds. Chapt
 how existing libraries approach parallelism, with OxiDD and Sylvan serving as the principal points of reference.
 Against this backdrop, Chapter~\ref{chap:design} presents the design of the breadth-first parallel library proposed in
 this Thesis, and Chapter~\ref{chap:impl} describes how that design is realized in practice. Finally,
-Chapter~\ref{chap:comparisons-benchmarks} evaluates the resulting implementation, assessing its performance and how
+Chapter~\ref{chap:benchmarks} evaluates the resulting implementation, assessing its performance and how
 well it scales.

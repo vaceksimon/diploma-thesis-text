@@ -25,67 +25,128 @@ we grouped the BDD pairs into four decimal orders of magnitude: thousands, tens 
 and millions of nodes. For each benchmark, we collected 20 samples of the \texttt{apply} operation from the two
 smaller groups and 10 from the two larger groups.
 
-Figure \ref{fig:benches:1k} features the first benchmarked group. The real sizes are these:
+
+
+Figure \ref{fig:benches:1k} features the first benchmarked group. The real sizes are in \ref{tab:benches:1k}:
+- Probably all is done in cache, not RAM and so cores are not fully utilized
 
 \begin{table}[htbp]
-  \begin{tabularx}{\textwidth}{lX}
+  \begin{tabularx}{\textwidth}{lrrr}
     \toprule
-    ID & BDD pair size \\
+    ID & BDD pair size & Resulting BDD size & Reduction tasks \\
     \midrule
-    P1 & 2,081x1,266 \\
-    P2 & 3,306x1,683 \\
-    P3 & 6,466x3,267 \\
-    P4 & 6,658x3,852 \\
-    P5 & 7,386x2,093 \\
+    P1 & 2,081$\times$1,266& 326   & 4,282  \\
+    P2 & 3,306$\times$1,683& 3,978 & 10,053 \\
+    P3 & 6,466$\times$3,267& 9,364 & 20,076 \\
+    P4 & 6,658$\times$3,852& 323   & 11,213 \\
+    P5 & 7,386$\times$2,093& 8,482 & 20,185 \\
     \bottomrule
   \end{tabularx}
   \caption{ID to BDD pair size mapping}
   \label{tab:benches:1k}
 \end{table}
 
-- Probably all is done in cache, not RAM and so cores are not fully utilized
-
 \begin{figure}[htbp]
-  \label{fig:benches:1k}
   \centering
   \includesvg[inkscapelatex=false, width=\textwidth]{figures/benches/1k-lines}
   \caption{Parallel \texttt{apply} performance for $10^3$-node BDD pairs}
+  \label{fig:benches:1k}
 \end{figure}
 
+
+
+\newpage
+Figure \ref{fig:benches:10k} features the second benchmarked group. The real sizes are in \ref{tab:benches:10k}:
 - For two threads, based on the location of the data it is locked by one thread and the other is unable to proceed
 
+\begin{table}[htbp]
+  \begin{tabularx}{\textwidth}{lrrr}
+    \toprule
+    ID & BDD pair size & Resulting BDD size & Reduction tasks \\
+    \midrule
+    Q1 & 24,671$\times$15,950 & 27,416 & 126,759 \\
+    Q2 & 28,831$\times$11,506 & 35,534 & 89,184  \\
+    Q3 & 58,356$\times$37,415 & 1      & 121,369 \\
+    Q4 & 82,800$\times$13,914 & 1,265  & 98,714  \\
+    Q5 & 89,654$\times$12,938 & 727    & 168,485 \\
+    \bottomrule
+  \end{tabularx}
+  \caption{ID to BDD pair size mapping}
+  \label{tab:benches:10k}
+\end{table}
+
 \begin{figure}[htbp]
-  \label{fig:benches:10k}
   \centering
   \includesvg[inkscapelatex=false, width=\textwidth]{figures/benches/10k-lines}
   \caption{Parallel \texttt{apply} performance for $10^4$-node BDD pairs}
+  \label{fig:benches:10k}
 \end{figure}
 
+
+\newpage
+Figure \ref{fig:benches:100k} features the second benchmarked group. The real sizes are in \ref{tab:benches:100k}:
 - slight improvement
 
+\begin{table}[htbp]
+  \begin{tabularx}{\textwidth}{lrrr}
+    \toprule
+    ID & BDD pair size & Resulting BDD size & Reduction tasks \\
+    \midrule
+    R1 & 150,345$\times$138,357 & 184    & 303,412   \\
+    R2 & 204,682$\times$153,442 & 5,853  & 428,941   \\
+    R3 & 269,937$\times$121,442 & 1      & 356,588   \\
+    R4 & 460,723$\times$115,287 & 489    & 619,222    \\
+    R5 & 465,120$\times$253,289 & 74,549 & 1,097,976 \\
+    \bottomrule
+  \end{tabularx}
+  \caption{ID to BDD pair size mapping}
+  \label{tab:benches:100k}
+\end{table}
+
 \begin{figure}[htbp]
-  \label{fig:benches:100k}
   \centering
   \includesvg[inkscapelatex=false, width=\textwidth]{figures/benches/100k-lines}
   \caption{Parallel \texttt{apply} performance for $10^5$-node BDD pairs}
+  \label{fig:benches:100k}
 \end{figure}
 
+
+
+\newpage
+Figure \ref{fig:benches:1m} features the second benchmarked group. The real sizes are in \ref{tab:benches:1m}:
 - for both this 1m and 100k we can see improvements up to 6 threads after which the time increases. This is probably because of the CPU architecture \cite{cpu}
 
+\begin{table}[htbp]
+  \begin{tabularx}{\textwidth}{lrrr}
+    \toprule
+    ID & BDD pair size & Resulting BDD size & Reduction tasks \\
+    \midrule
+    S1 & 2,617,427$\times$1,228,391 & 58,966 & 5,760,816 \\
+    S2 & 3,114,322$\times$2,617,673 & 1      & 6,624,455 \\
+    S3 & 3,855,685$\times$1,132,178 & 1      & 4,778,671 \\
+    S4 & 6,290,355$\times$1,961,970 & 53,370 & 8,783,966 \\
+    \bottomrule
+  \end{tabularx}
+  \caption{ID to BDD pair size mapping}
+  \label{tab:benches:1m}
+\end{table}
+
 \begin{figure}[htbp]
-  \label{fig:benches:1m}
   \centering
   \includesvg[inkscapelatex=false, width=\textwidth]{figures/benches/1m-lines}
   \caption{Parallel \texttt{apply} performance for $10^6$-node BDD pairs}
+  \label{fig:benches:1m}
 \end{figure}
 
+
+\newpage
 - as you can see, the results are deterministic and not random
 
 \begin{figure}[htbp]
-  \label{fig:benches:violin}
   \centering
   \includesvg[inkscapelatex=false, width=\textwidth]{figures/benches/1m-violin-scaled}
   \caption{1m BDDs violin}
+  \label{fig:benches:violin}
 \end{figure}
 
 - cudd results from the modern hardware paper

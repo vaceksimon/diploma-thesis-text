@@ -13,13 +13,28 @@ Chapter~\ref{chap:other-impls} surveyed how existing libraries approach parallel
 the principal points of reference; both build on a recursive, depth-first \texttt{apply} distributed across worker
 threads by a work-stealing scheduler. Against this backdrop, Chapter~\ref{chap:design} presented the design of our
 library --- a shared-representation BDD collection backed by concurrent data structures, together with the expansion
-and reduction algorithms and the shared task queue that coordinates the worker threads. Chapter~\ref{chap:impl}
-described how that design was realized in practice, covering the termination detection of the expansion phase, the
-UUIDv7-based node identification scheme that avoids a global synchronization bottleneck, and the testing strategy that
-validates correctness of the implementation. Finally, Chapter~\ref{chap:benchmarks} evaluated the resulting
-implementation across a range of diagram sizes and worker-thread counts.
+and reduction phases of the algorithm and the shared lock-free task queue that coordinates the worker threads.
+Chapter~\ref{chap:impl} described how that design was realized in practice, covering the termination detection of the
+expansion phase, the UUIDv7-based node identification scheme that avoids a global synchronization bottleneck, and the
+testing strategy that validates correctness of the implementation. Finally, Chapter~\ref{chap:benchmarks} evaluated
+the resulting implementation across a range of diagram sizes and worker-thread counts.
 
-We achieved the goals we set out. The breadth-first parallel \texttt{apply} is implemented, and we tested it by
-comparing its output against the trusted LibBdd library. Across the benchmark groups, a trend emerges suggesting that
-the implementation scales with the size of the input diagrams, though the number of reduction tasks generated is most
-likely the key factor in its performance.
+We achieved the goals we set out to achieve. The breadth-first parallel \texttt{apply} is implemented, and we tested
+it by comparing its output against the trusted LibBdd library. Across the benchmark groups, a trend emerges suggesting
+that the implementation scales with the size of the input diagrams, though the number of reduction tasks generated is
+most likely the key factor in its performance.
+
+Several areas offer strong potential for future performance and memory optimizations. As identified in
+Chapter~\ref{chap:impl:node-creation}, replacing version~7 UUIDs with a global atomic counter for node ID assignment
+would substantially reduce the memory footprint, particularly for smaller BDDs, while keeping the hash table entries
+compact. This reliance on hash tables points to another area for optimization: profiling the time spent in lookup and
+insertion operations. Evaluating alternative concurrent hash map implementations --- or developing a custom
+implementation tailored to our workload --- could yield performance benefits.
+
+Additionally, profiling the individual execution phases of the \texttt{apply} operation would clarify where
+bottlenecks occur, particularly regarding thread idling during the expansion phase. Investigating alternative thread
+synchronization and termination detection mechanisms could minimize idle time and improve multi-threaded utilization.
+
+Finally, the generated reduction tasks are currently transformed from nested hash tables into nested queues between
+phases. Because the time required for this conversion could be significant for large quantities, benchmarking and
+optimizing this transition could yield further performance gains.

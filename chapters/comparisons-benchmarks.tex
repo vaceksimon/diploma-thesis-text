@@ -126,7 +126,8 @@ most prominent gain occurs for $R_5$ with a $1.5\times$ speedup, while even $R_1
 Beyond 6 threads, performance begins to degrade --- likely due to inter-chiplet communication overhead on our test
 hardware --- though it still outperforms the single-threaded average execution time.
 
-Noticeably, $R_5$ produces significantly more reduction tasks and a larger resulting BDD than the other pairs in this group, suggesting that higher task volume and output complexity correlate with greater parallelization gains.
+Noticeably, $R_5$ produces significantly more reduction tasks and a larger resulting BDD than the other pairs in this
+group, suggesting that higher task volume and output complexity correlate with greater parallelization gains.
 
 
 Figure~\ref{fig:benches:1m} displays the benchmarking results for the final group, consisting of four BDD pairs with
@@ -134,7 +135,11 @@ node counts in the millions ($S_1$ through $S_4$). As detailed in Table~\ref{tab
 comparable resulting BDD sizes despite $S_4$ having larger inputs. Across this group, all pairs generate fewer than
 10 million reduction tasks, with $S_4$ accounting for the highest count.
 
-All four pairs show a progressive reduction in execution time as additional worker threads distribute the workload. Mirroring the previous benchmark group, these gains scale only up to 6 threads, supporting our hypothesis that the CPU's dual-CCD architecture introduces synchronization overhead that negates further parallelization benefits. At 6 threads, the measured speedups are $1.90\times$ for $S_1$, $1.85\times$ for $S_2$, $1.86\times$ for $S_3$, and $2.04\times$ for $S_4$.
+All four pairs show a progressive reduction in execution time as additional worker threads distribute the workload.
+Mirroring the previous benchmark group, these gains scale only up to 6 threads, supporting our hypothesis that the
+CPU's dual-CCD architecture introduces synchronization overhead that negates further parallelization benefits. At 6
+threads, the measured speedups are $1.90\times$ for $S_1$, $1.85\times$ for $S_2$, $1.86\times$ for $S_3$, and
+$2.04\times$ for $S_4$.
 
 \begin{table}[htbp]
   \begin{tabularx}{\textwidth}{lrrr}
@@ -171,4 +176,10 @@ indicates the probability that a measurement of the given function/parameter wou
   \label{fig:benches:violin}
 \end{figure}
 
-While comparing our implementation against established BDD libraries is outside the scope of this thesis, we can briefly discuss our fastest case --- $S_4$, which reached $4,366.7 \pm 21.62$~ms at 6 threads --- using published benchmark results for this dataset~\cite{dataset}. The authors of the paper evaluated CUDD, Sylvan, and LibBDD using 3 samples per BDD pair across 4 sets of hardware, including an \mbox{8-core} AMD Ryzen 5800X with 128 GiB of RAM. This processor comes from the same AMD Zen lineage, two generations prior to our test hardware. On that setup, CUDD completed the operation in 62.2 ms, single-threaded Sylvan in 159.78 ms, 4-threaded Sylvan in 56.9 ms, and LibBDD in 129.91 ms, significantly outperforming our implementation across all configurations.
+While comparing our implementation against established BDD libraries is outside the scope of this thesis, we can
+briefly discuss our fastest case --- $S_4$, which reached $4,366.7 \pm 21.62$~ms at 6 threads --- using published
+benchmark results for this dataset~\cite{dataset}. The authors of the paper evaluated CUDD, Sylvan, and LibBDD using
+3 samples per BDD pair across 4 sets of hardware, including an \mbox{8-core} AMD Ryzen 5800X with 128 GiB of RAM.
+This processor comes from the same AMD Zen lineage, two generations prior to our test hardware. On that setup, CUDD
+completed the operation in 62.2 ms, single-threaded Sylvan in 159.78 ms, 4-threaded Sylvan in 56.9 ms, and LibBDD in
+129.91 ms, significantly outperforming our implementation across all configurations.

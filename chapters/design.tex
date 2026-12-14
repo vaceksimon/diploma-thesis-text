@@ -186,9 +186,7 @@ successors, and so on Line~\ref{alg:design:worker-expand:terminals}, these value
                 \If{$is\_done$} \label{alg:design:worker-expand:termination}
                     \State \textbf{break}
                 \EndIf
-                \If{$expand\_tasks.empty()$}
-                    \State \Call{$detect\_termination$}{} \label{alg:design:worker-expand:termination-detection}
-                \EndIf
+                \State \textbf{if} $expand\_tasks.empty()$ \textbf{then} \Call{$detect\_termination$}{} \label{alg:design:worker-expand:termination-detection}
                 \State $(node\_a, node\_b) \gets expand\_tasks.pop()$
                 \State $task \gets (node\_a, node\_b)$
                 \If{$node\_a$ is terminal AND $node\_b$ is terminal}
@@ -285,7 +283,7 @@ describes the core of the algorithm performed by each thread called on Line~\ref
     \end{algorithmic}
 \end{algorithm}
 
-An interesting design aspect is the relationship between \texttt{ensure\_node} (which interacts with the BDD
+A notable design aspect is the relationship between \texttt{ensure\_node} (which interacts with the BDD
 structures; see Listing~\ref{lst:bdd-definition}) and the shared \texttt{results} hash table. Just as the
 \texttt{tasks} queue is shared among the worker threads, so is the \texttt{results} hash table. Each completed
 task records its resulting node in this table

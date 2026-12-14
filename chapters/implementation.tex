@@ -23,9 +23,9 @@ and how the library is validated through testing.
 The expansion phase discussed in Section~\ref{chap:design:expansion-phase} outlined that the task list progressively
 expands as both BDDs are traversed until it is ultimately exhausted and the task list remains empty. The termination
 cannot be determined by the emptiness of the task list, so, to keep focus on the logic,
-Algorithm~\ref{alg:design:expand} simplified the thread synchronization using a condition variable \texttt{is\_done}.
-In reality, detecting the termination requires more synchronization primitives which are shared among the worker
-threads. This shared state is displayed in Listing~\ref{lst:impl:expand-shared-state}.
+Algorithm~\ref{alg:design:worker-expand} simplified the thread synchronization using a condition variable
+\texttt{is\_done}. In reality, detecting the termination requires more synchronization primitives which are shared
+among the worker threads. This shared state is displayed in Listing~\ref{lst:impl:expand-shared-state}.
 
 \begin{listing}[htbp]
     \caption{Expansion phase termination detection data structure}
@@ -71,29 +71,22 @@ idling and thus atomically decrements the number of \texttt{idle\_workers}.
     \caption{Termination detection of the Expansion phase}
     \label{lst:impl:termination}
     \begin{minted}{rust}
-let idle_workers = termination_detector
+let idle_workers = terminate
     .idle_workers
-    .fetch_add(1, Ordering::SeqCst)
+    .fetch_add(1, SeqCst)
     + 1;
 if idle_workers == total_workers {
-    termination_detector.is_done.store(
-        true,
-        Ordering::Release
-    );
-    termination_detector.cvar.notify_all();
+    terminate.is_done.store(true, Release);
+    terminate.cvar.notify_all();
     break;
 }
-let mut guard = termination_detector
-                .sleep_lock
-                .lock()
-                .unwrap();
-
-while !termination_detector.is_done.load(Ordering::Acquire)
+let mut guard = terminate.sleep_lock.lock().unwrap();
+while !terminate.is_done.load(Acquire)
     && expand_tasks.is_empty()
 {
-    let (new_guard, result) = termination_detector
+    let (new_guard, result) = terminate
         .cvar
-        .wait_timeout(guard, Duration::from_millis(T_OUT))
+        .wait_timeout(guard, Duration::from_millis(10))
         .unwrap();
 
     guard = new_guard;
@@ -103,15 +96,14 @@ while !termination_detector.is_done.load(Ordering::Acquire)
     }
 }
 drop(guard);
-termination_detector
-    .idle_workers
-    .fetch_sub(1, Ordering::SeqCst);
+terminate.idle_workers.fetch_sub(1, SeqCst);
     \end{minted}
 \end{listing}
 
-The last missing piece is notifying idling threads when work is created. Right after two new tasks are pushed to
+
+Finally, when work is created, the idling threads are notified. Right after two new tasks are pushed to
 \texttt{expansion\_tasks} in Algorithm~\ref{alg:design:worker-expand}, the working thread invokes
-\texttt{termination\_detector.cvar.notify\_one();}. Waking a single thread is sufficient because the producer thread
+\texttt{terminate.cvar.notify\_one()}. Waking a single thread is sufficient because the producer thread
 itself immediately consumes one of the newly created tasks, leaving only one task available for an idling worker.
 Consequently, waking a single thread allows it to verify the non-empty task list and enter another iteration of the
 loop to expand this task. %% TODO overflowing text

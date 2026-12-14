@@ -327,11 +327,6 @@
 <g fill="none" color="black" stroke="currentColor" stroke-width="1.50" stroke-linecap="butt" stroke-linejoin="miter">
 </g>
 <g fill="none" color="black" stroke="currentColor" stroke-width="1.50" stroke-linecap="butt" stroke-linejoin="miter">
-	<g transform="translate(351.88,30.91)" stroke="none" fill="black" font-family="Helvetica" font-size="18.00" text-anchor="middle">
-		<text><tspan font-family="Helvetica">BDDs 6,290,355x1,961,970: Violin plot</tspan></text>
-	</g>
-</g>
-<g fill="none" color="black" stroke="currentColor" stroke-width="1.50" stroke-linecap="butt" stroke-linejoin="miter">
 </g>
 </g>
 </svg>

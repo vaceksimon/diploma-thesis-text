@@ -31,7 +31,8 @@ exact input node counts, the resulting BDD size, and the number of reduction tas
 phase.
 
 \begin{table}[htbp]
-  \begin{tabularx}{\textwidth}{lrrr}
+  \centering
+  \begin{tabular}{lrrr}
     \toprule
     ID & BDD pair size & Resulting BDD size & Reduction tasks \\
     \midrule
@@ -41,8 +42,8 @@ phase.
     $P_4$ & 6,658$\times$3,852& 323   & 11,213 \\
     $P_5$ & 7,386$\times$2,093& 8,482 & 20,185 \\
     \bottomrule
-  \end{tabularx}
-  \caption{ID to BDD pair size mapping}
+  \end{tabular}
+  \caption{BDD pairs with node counts in the thousands ($P_1$--$P_5$)}
   \label{tab:benches:1k}
 \end{table}
 
@@ -55,15 +56,16 @@ phase.
 
 At this scale, adding worker threads degrades performance rather than improving it, resulting in a nearly linear
 increase in execution time as thread count grows. Specifically, the mean execution time for $P_1$ rose from $7.35 \pm
-0.04$ ms (1 thread) to $18.89 \pm 0.55$ ms (6 threads) and $31.50 \pm 0.53$ ms (12 threads), representing a
+0.04$~ms (1 thread) to $18.89 \pm 0.55$~ms (6 threads) and $31.50 \pm 0.53$~ms (12 threads), representing a
 $4.29\times$ slowdown. Similarly, $P_4$ exhibited the most pronounced absolute increase in execution time, rising
-from $13.47 \pm 0.28$ ms to $52.86 \pm 0.54$ ms, or a $3.92\times$ slowdown. We hypothesize that because the BDDs are
+from $13.47 \pm 0.28$~ms to $52.86 \pm 0.54$~ms, or a $3.92\times$ slowdown. We hypothesize that because the BDDs are
 so small, most of the data is handled in the cache, and thread synchronization overhead dominates execution time,
 leaving the additional worker threads underutilized.
 
 
 \begin{table}[htbp]
-  \begin{tabularx}{\textwidth}{lrrr}
+  \centering
+  \begin{tabular}{lrrr}
     \toprule
     ID & BDD pair size & Resulting BDD size & Reduction tasks \\
     \midrule
@@ -73,8 +75,8 @@ leaving the additional worker threads underutilized.
     $Q_4$ & 82,800$\times$13,914 & 1,265  & 98,714  \\
     $Q_5$ & 89,654$\times$12,938 & 727    & 168,485 \\
     \bottomrule
-  \end{tabularx}
-  \caption{ID to BDD pair size mapping}
+  \end{tabular}
+  \caption{BDD pairs with node counts in the tens of thousands ($Q_1$--$Q_5$)}
   \label{tab:benches:10k}
 \end{table}
 
@@ -87,8 +89,8 @@ leaving the additional worker threads underutilized.
 
 Figure~\ref{fig:benches:10k} displays the benchmarking results for the second group, consisting of BDD pairs with
 node counts in the tens of thousands, with detailed metrics provided in Table~\ref{tab:benches:10k}. Across all
-inputs, execution follows a consistent trend featuring a spike at 2 threads---representing roughly a $1.2\times$
-slowdown---before returning to or slightly outperforming single-threaded execution time at 3 threads. Beyond 3
+inputs, execution follows a consistent trend featuring a spike at 2 threads --- representing roughly a $1.2\times$
+slowdown --- before returning to or slightly outperforming single-threaded execution time at 3 threads. Beyond 3
 threads, however, adding further worker threads resumes the previously observed increase in execution time.
 
 We hypothesize that the spike at 2 threads occurs because the thread synchronization overhead outweighs the
@@ -97,7 +99,8 @@ two threads across separate CCDs on our CPU, adding inter-chiplet communication 
 
 
 \begin{table}[htbp]
-  \begin{tabularx}{\textwidth}{lrrr}
+  \centering
+  \begin{tabular}{lrrr}
     \toprule
     ID & BDD pair size & Resulting BDD size & Reduction tasks \\
     \midrule
@@ -107,8 +110,8 @@ two threads across separate CCDs on our CPU, adding inter-chiplet communication 
     $R_4$ & 460,723$\times$115,287 & 489    & 619,222    \\
     $R_5$ & 465,120$\times$253,289 & 74,549 & 1,097,976 \\
     \bottomrule
-  \end{tabularx}
-  \caption{ID to BDD pair size mapping}
+  \end{tabular}
+  \caption{BDD pairs with node counts in the hundreds of thousands ($R_1$--$R_5$)}
   \label{tab:benches:100k}
 \end{table}
 
@@ -142,7 +145,8 @@ threads, the measured speedups are $1.90\times$ for $S_1$, $1.85\times$ for $S_2
 $2.04\times$ for $S_4$.
 
 \begin{table}[htbp]
-  \begin{tabularx}{\textwidth}{lrrr}
+  \centering
+  \begin{tabular}{lrrr}
     \toprule
     ID & BDD pair size & Resulting BDD size & Reduction tasks \\
     \midrule
@@ -151,8 +155,8 @@ $2.04\times$ for $S_4$.
     $S_3$ & 3,855,685$\times$1,132,178 & 1      & 4,778,671 \\
     $S_4$ & 6,290,355$\times$1,961,970 & 53,370 & 8,783,966 \\
     \bottomrule
-  \end{tabularx}
-  \caption{ID to BDD pair size mapping}
+  \end{tabular}
+  \caption{BDD pairs with node counts in the millions ($S_1$--$S_4$)}
   \label{tab:benches:1m}
 \end{table}
 
@@ -181,5 +185,5 @@ briefly discuss our fastest case --- $S_4$, which reached $4,366.7 \pm 21.62$~ms
 benchmark results for this dataset~\cite{dataset}. The authors of the paper evaluated CUDD, Sylvan, and LibBDD using
 3 samples per BDD pair across 4 sets of hardware, including an \mbox{8-core} AMD Ryzen 5800X with 128 GiB of RAM.
 This processor comes from the same AMD Zen lineage, two generations prior to our test hardware. On that setup, CUDD
-completed the operation in 62.2 ms, single-threaded Sylvan in 159.78 ms, 4-threaded Sylvan in 56.9 ms, and LibBDD in
-129.91 ms, significantly outperforming our implementation across all configurations.
+completed the operation in 62.2~ms, single-threaded Sylvan in 159.78~ms, 4-threaded Sylvan in 56.9~ms, and LibBDD in
+129.91~ms, significantly outperforming our implementation across all configurations.

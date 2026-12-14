@@ -1,1 +1,25 @@
 \chapter{Conclusion}
+\label{chap:conclusion}
+
+This Thesis set out to investigate whether the breadth-first traversal of a Binary Decision Diagram, which processes
+the graph level by level and thereby exposes large sets of independent tasks, can be turned into a scalable parallel
+\texttt{apply}. To answer this question, we designed and implemented a two-phase breadth-first \texttt{apply} in Rust:
+an expansion phase that traverses both input diagrams top-down to generate the set of reduction tasks, and a reduction
+phase that constructs the resulting BDD bottom-up, level by level.
+
+Chapter~\ref{chap:bdd} established the theoretical background, introducing Binary Decision Diagrams, the ROBDD
+canonical form, and the \texttt{apply} operation in both its recursive and iterative breadth-first variants.
+Chapter~\ref{chap:other-impls} surveyed how existing libraries approach parallelism, with OxiDD and Sylvan serving as
+the principal points of reference; both build on a recursive, depth-first \texttt{apply} distributed across worker
+threads by a work-stealing scheduler. Against this backdrop, Chapter~\ref{chap:design} presented the design of our
+library --- a shared-representation BDD collection backed by concurrent data structures, together with the expansion
+and reduction algorithms and the shared task queue that coordinates the worker threads. Chapter~\ref{chap:impl}
+described how that design was realized in practice, covering the termination detection of the expansion phase, the
+UUIDv7-based node identification scheme that avoids a global synchronization bottleneck, and the testing strategy that
+validates correctness of the implementation. Finally, Chapter~\ref{chap:benchmarks} evaluated the resulting
+implementation across a range of diagram sizes and worker-thread counts.
+
+We achieved the goals we set out. The breadth-first parallel \texttt{apply} is implemented, and we tested it by
+comparing its output against the trusted LibBdd library. Across the benchmark groups, a trend emerges suggesting that
+the implementation scales with the size of the input diagrams, though the number of reduction tasks generated is most
+likely the key factor in its performance.

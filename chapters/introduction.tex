@@ -23,12 +23,18 @@ diagram is processed level by level. This strategy has a property that is useful
 graph in levels exposes large sets of independent tasks that can be handed to many worker threads at once. This Thesis
 investigates whether that property can be turned into a scalable parallel \texttt{apply}. Concretely, we design and
 implement a two-phase breadth-first \texttt{apply} --- an expansion phase that traverses both diagrams top-down to
-generate tasks, and a reduction phase that constructs the resulting BDD bottom-up --- and we assess how well it
-scales with the number of threads.
+generate tasks, and a reduction phase that constructs the resulting BDD bottom-up.
 
 The implementation is written in Rust, whose ownership model and concurrency guarantees make it well suited to
 correct parallel programming. Its scope is deliberately narrow, limited to the \texttt{apply} operation rather than the
 full feature set of a general-purpose BDD library.
+
+We find that the breadth-first \texttt{apply} achieves meaningful speedups only for large diagrams, containing
+hundreds of thousands to millions of nodes. For such inputs, execution time decreases as worker threads are added,
+reaching roughly a twofold speedup on the largest BDD pairs. On smaller diagrams the benefit disappears
+altogether, as thread synchronization outweighs the gains of parallel execution and additional threads only
+increase the running time. These results further suggest that the achievable speedup may depend more on the number
+of generated tasks than on the size of the diagram itself.
 
 Chapter~\ref{chap:bdd} provides the theoretical background on Binary Decision Diagrams and the \texttt{apply}
 operation, establishing the concepts on which the rest of the text builds. Chapter~\ref{chap:other-impls} then examines
@@ -37,3 +43,4 @@ Against this backdrop, Chapter~\ref{chap:design} presents the design of the brea
 this Thesis, and Chapter~\ref{chap:impl} describes how that design is realized in practice. Finally,
 Chapter~\ref{chap:benchmarks} evaluates the resulting implementation, assessing its performance and how
 well it scales.
+

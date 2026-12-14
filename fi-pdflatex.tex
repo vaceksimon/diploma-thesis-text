@@ -80,8 +80,11 @@
         This Thesis investigates an alternative based on breadth-first traversal, which processes the diagram level
         by level, thereby exposing large sets of independent tasks suitable for parallel execution. We design and
         implement a two-phase breadth-first \texttt{apply} in Rust --- an expansion phase that traverses both
-        diagrams top-down to generate tasks, and a reduction phase that constructs the resulting BDD bottom-up ---
-        and evaluate how well it scales with the number of threads.
+        diagrams top-down to generate tasks, and a reduction phase that constructs the resulting BDD bottom-up.
+        Our benchmarks show that the implementation achieves meaningful speedups only for large diagrams, containing hundreds
+        of thousands to millions of nodes, whereas on smaller inputs the cost of thread synchronization outweighs
+        the benefits of parallelism. These results suggest that the achievable speedup may depend more on the
+        number of generated tasks than on the size of the diagram itself.
     },
     thanks      = {
       I would like to thank my supervisor, RNDr. Samuel Pastva, Ph.D., for his guidance, patience, and valuable

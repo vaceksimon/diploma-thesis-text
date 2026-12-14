@@ -171,10 +171,4 @@ indicates the probability that a measurement of the given function/parameter wou
   \label{fig:benches:violin}
 \end{figure}
 
-While comparing our implementation against established BDD libraries is outside the scope of this thesis, we can
-briefly discuss our fastest case, $S_4$, using published benchmark results for this dataset~\cite{dataset}. The
-authors of the paper evaluated CUDD, Sylvan, and LibBDD using 3 samples per BDD pair across 4 sets of hardware,
-including an \mbox{8-core} AMD Ryzen 5800X with 128 GiB of RAM. This processor comes from the same AMD Zen lineage,
-two generations prior to our test hardware. On that setup, CUDD completed the operation in 62.2 ms, single-threaded
-Sylvan in 159.78 ms, 4-threaded Sylvan in 56.9 ms, and LibBDD in 129.91 ms, significantly outperforming our
-implementation across all configurations.
+While comparing our implementation against established BDD libraries is outside the scope of this thesis, we can briefly discuss our fastest case --- $S_4$, which reached $4,366.7 \pm 21.62$~ms at 6 threads --- using published benchmark results for this dataset~\cite{dataset}. The authors of the paper evaluated CUDD, Sylvan, and LibBDD using 3 samples per BDD pair across 4 sets of hardware, including an \mbox{8-core} AMD Ryzen 5800X with 128 GiB of RAM. This processor comes from the same AMD Zen lineage, two generations prior to our test hardware. On that setup, CUDD completed the operation in 62.2 ms, single-threaded Sylvan in 159.78 ms, 4-threaded Sylvan in 56.9 ms, and LibBDD in 129.91 ms, significantly outperforming our implementation across all configurations.

@@ -8,7 +8,7 @@ single operation is sufficient to evaluate the viability of the BFS approach, an
 support others should be fairly straightforward.
 
 While the preceding chapter introduced the core data structures and
-parallel BFS algorithms---along with two primary external dependencies, \texttt{DashMap}
+parallel BFS algorithms --- along with two primary external dependencies, \texttt{DashMap}
 (Section~\ref{chap:design:general:hashmap}) and \texttt{SegQueue} (Section~\ref{chap:design:expansion-phase:queue})
 --- several lower-level implementation details remain to be resolved. Specifically, the library incorporates a third
 external crate, \texttt{uuid}\footnote{\url{https://crates.io/crates/uuid}}, to represent identifiers, but for
@@ -42,7 +42,7 @@ struct ExpandTerminationDetection {
 
 An instance of \texttt{ExpandTerminationDetection} is initialized prior to the start of the expansion phase. It is
 wrapped in an \texttt{Arc}, a thread-safe reference-counting pointer. The type \texttt{Arc<T>} provides shared
-ownership of a value of type \texttt{T}, allocated in the heap. When the last Arc pointer to a given allocation is
+ownership of a value of type \texttt{T}, allocated on the heap. When the last Arc pointer to a given allocation is
 destroyed, the value stored in that allocation is also dropped~\cite[std::sync.struct.Arc]{rust-docs}. Each worker
 clones its own \texttt{Arc} instance, which internally points to the same heap allocation while increasing a
 reference count.
@@ -58,7 +58,7 @@ threads are notified using the \texttt{cvar} condition variable. If that is not 
 critical section guarded by a \texttt{sleep\_lock} mutex by locking it and acquiring a mutex guard. This guard is
 used for the \texttt{Condvar}.
 
-Condition variables represent the ability to block a thread such that it consumes no CPU time while waiting for an
+Condition variables provide the ability to block a thread such that it consumes no CPU time while waiting for an
 event to occur. Condition variables are typically associated with a boolean predicate (a condition) and a
 mutex~\cite[std::sync.struct.Condvar]{rust-docs}. In our case, the mutex guard is consumed by the
 \texttt{wait\_timeout} function, which blocks the current thread and allows other threads to lock the original mutex.
@@ -154,6 +154,7 @@ guaranteed to observe the latest value, preventing duplicate IDs across threads.
 First, it is only available on platforms that support atomic operations on 32-bit unsigned integers. Second, if 32 bits
 is not enough to represent all nodes, \texttt{fetch\_add} wraps around on overflow, violating uniqueness and
 generating duplicate identifiers.
+Note that neither of these are fatal limitations, 64-bit atomics do exist and are supported on widely available hardware. However, UUID does provide a synchronization-free alternative, with probabilistic uniqueness guarantees. Also note that in the very unlikely event of a UUID collision, the \texttt{Bdd} structure has enough information to detect the collision, because the problematic (ID, node) pair would already exist in the node table.
 
 Node creation occurs exclusively in the \texttt{ensure\_node} function. This is the only entry point in the
 library that allows creating nodes. Each node it creates must be unique in the collection. To avoid creating
@@ -177,12 +178,12 @@ not exist.
 
 Another optimization considered having each task remove the results of its successor tasks to reduce the hash table's
 growth. However, more than one task could depend on the result of a lower-level task. This also rules out discarding
-results level by level. Because ROBDDs do not operate strictly level by level, a top-level task can directly depend
+results level by level. Because ROBDDs do not operate strictly level by level (an edge can skip one or more levels when the corresponding nodes are eliminated by the reduction), a top-level task can directly depend
 on the results of tasks much deeper in the computation, including terminal tasks.
 
 A final challenge, though seemingly straightforward, is retrieving the root node of the resulting BDD. Because the
 operation runs in parallel, no single output is produced. While all threads could return the last node they created,
-identifying the true root would be difficult. However, the node IDs of the two input BDD roots remain known.
+identifying the true root would not be trivial. However, the node IDs of the two input BDD roots remain known.
 Together, this pair forms the \texttt{TaskId} identifier, which can be used to retrieve the final root node ID from
 the \texttt{results} table.
 
@@ -196,12 +197,11 @@ importantly, comparison with another trusted implementation. For reference, we c
 two test cases from the Ruddy implementation~\cite{ruddy}, consisting of the basic apply invariants on two 3-node BDDs
 and the example illustrated in the text~\cite[Fig.~1.4]{ruddy}.
 
-The comparison tests require a dataset of various BDDs. This dataset is taken from a paper by Thomas Henzinger and
-Samuel Pastva~\cite{dataset}, the Thesis supervisor. It includes binary representations of BDDs containing up to 10
+The comparison tests require a dataset of various BDDs. This dataset is taken from~\cite{dataset}. It includes binary representations of BDDs containing up to 10
 million nodes\footnote{Available as \texttt{bdd-10M.zip} at \url{https://doi.org/10.5281/zenodo.7958052}.}. For
-testing, we used pairs with up to 1,000 nodes each.
+testing, we used all pairs of BDDs with up to 1,000 nodes each, resulting in a wide range of inputs.
 
-In each test, a pair of BDDs is deserialized; both libraries perform apply, and their results are compared for
+In each test, a pair of BDDs is deserialized; both libraries perform \texttt{apply}, and their results are compared for
 equivalence. Because LibBdd comes with tooling to deserialize test data and both libraries have similar
 representations, our library converts LibBdd's BDD into its own representation. A key difference between the two
 libraries is that LibBdd uses a split representation, so we also need to merge the two converted BDDs into a single
@@ -214,10 +214,10 @@ the two representations.
 Together, these comparison tests function as end-to-end integration tests for both the expand and reduce phases. A
 subset of the test suite verifies correct generation of reduction tasks during the expansion phase. For this suite,
 the parallel implementation compares its outputs with those of two earlier sequential versions of the library. The
-two versions use a recursive and an iterative approach based on DFS. Since these two algorithms process the operation
+two versions use a recursive and an iterative approach based on DFS, as discussed in Section~\ref{chap:bdd:apply}. Since these two algorithms process the operation
 in a single phase, no task list is created. To work around this, the \texttt{apply} operation accepts a task visitor.
 On each iteration, or one level of nesting in the recursive algorithm, the visitor records the task currently being
 processed. In the comparison tests, the visitor's set of visited tasks is compared to the reduction tasks. Both of the
 sequential implementations are tested against LibBdd on the same data set in the same way as the parallel
 implementation. Since the sequential implementations' internal representations differ slightly from the parallel one,
-there is additional tooling to support the conversions as well.
+there is additional tooling to support the conversions between sequential and LibBdd representations as well.

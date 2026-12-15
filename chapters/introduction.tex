@@ -5,31 +5,30 @@
 A Binary Decision Diagram (BDD) is a data structure that represents a Boolean function as a directed acyclic graph.
 BDDs are a widely used representation in areas such as formal verification, symbolic model checking, logic synthesis,
 and test generation, where they allow Boolean functions to be constructed, manipulated, and analyzed in a compact
-symbolic form.
+symbolic form~\cite{bdds}.
 
 This compactness, however, has limits. The BDDs that arise in practice routinely contain hundreds of thousands, or
-even tens of millions, of nodes, and operations on graphs of this size can be time-consuming. One of the fundamental
+even tens of millions, of nodes, and operations on graphs of this size can be time-consuming~\cite{dataset,solvsten2022adiar}. One of the fundamental
 operations on BDDs is \texttt{apply}, which combines two BDDs under a Boolean operation (such as conjunction or
-disjunction) to produce the combined BDD. It serves as a building block for many higher-level computations, and it is
+disjunction) to produce the combined BDD~\cite{bdds-older}. It serves as a building block for many higher-level computations, and it is
 the operation this Thesis focuses on.
 
 One way to reduce the cost of these computations is to distribute the work across multiple processor cores. Despite the
 prevalence of multi-core hardware, most established BDD libraries remain strictly single-threaded, and only a handful
-parallelize their operations. The two most prominent parallel libraries, OxiDD and Sylvan, both build on a recursive,
+parallelize their operations. The two most prominent parallel libraries, OxiDD~\cite{oxidd} and Sylvan~\cite{sylvan}, both build on a recursive,
 depth-first \texttt{apply} distributed across worker threads through a work-stealing scheduler.
 
-Depth-first recursion is not the only way to traverse a BDD. An alternative is breadth-first manipulation, in which the
+Depth-first recursion is not the only way to traverse a BDD. An alternative is breadth-first manipulation~\cite{bfs-bdd}, in which the
 diagram is processed level by level. This strategy has a property that is useful for parallelization: processing the
 graph in levels exposes large sets of independent tasks that can be handed to many worker threads at once. This Thesis
-investigates whether that property can be turned into a scalable parallel \texttt{apply}. Concretely, we design and
+investigates whether such property can be turned into a scalable parallel \texttt{apply} implementation. Concretely, we design and
 implement a two-phase breadth-first \texttt{apply} --- an expansion phase that traverses both diagrams top-down to
 generate tasks, and a reduction phase that constructs the resulting BDD bottom-up.
 
-The implementation is written in Rust, whose ownership model and concurrency guarantees make it well suited to
-correct parallel programming. Its scope is deliberately narrow, limited to the \texttt{apply} operation rather than the
+The implementation is written in Rust, whose ownership model and concurrency guarantees make it well suited for low-level but safe parallel programming. Its scope is deliberately narrow, limited to the \texttt{apply} operation rather than the
 full feature set of a general-purpose BDD library.
 
-We find that the breadth-first \texttt{apply} achieves meaningful speedups only for large diagrams, containing
+In our benchmarks, we find that the breadth-first \texttt{apply} achieves meaningful speedups only for large diagrams, containing
 hundreds of thousands to millions of nodes. For such inputs, execution time decreases as worker threads are added,
 reaching roughly a twofold speedup on the largest BDD pairs. On smaller diagrams the benefit disappears
 altogether, as thread synchronization outweighs the gains of parallel execution and additional threads only

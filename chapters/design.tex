@@ -4,8 +4,8 @@
 In the previous chapter, we covered two BDD libraries that utilize parallelism in the \texttt{apply} operation
 (described in detail in Section~\ref{chap:bdd:apply}). We focused mainly on the OxiDD framework. This is mainly due
 to its implementation in the Rust programming language, its inspiration from Sylvan, and how relatively new it is.
-In this chapter, we will go through the design of a BDD library that uses breadth-first-search parallelism.
-However, the scope of this library is focused on \texttt{apply} and its scalability. Therefore, the product should
+In this chapter, we will go through the design of our BDD library that uses breadth-first-search parallelism.
+However, the scope of this library is only focused on \texttt{apply} and its scalability. Therefore, the product should
 not be a full-fledged user-facing library, but should satisfy the following requirements:
 
 \begin{itemize}
@@ -18,13 +18,14 @@ not be a full-fledged user-facing library, but should satisfy the following requ
 
 The features commonly implemented in other BDD libraries, and specifically out of scope, include evaluating the BDD
 for a given valuation of variables, providing a user API to create variables and new functions, and checking for
-satisfiability. The design discussed in this chapter should be seen as a foundation that can be used in the future
+satisfiability. However, nothing fundamental prevents adding these features later, as they are largely independent of the chosen \texttt{apply} implementation. The design discussed in this chapter should be seen as a foundation that can be used in the future
 either as a learning resource or as a baseline for further optimizations.
 
 
 \paragraph{Historical context}
 \label{chap:design:history}
-Several times in this text, a paper~\cite{bfs-bdd} by Ochi, H., Yasuoka, K., and Yajima, S. was cited. The name
+Several times in this text, the paper ``Breadth-first manipulation
+of very large binary-decision diagrams'' by Ochi, H., Yasuoka, K., and Yajima, S.~\cite{bfs-bdd} was cited. The name
 would suggest it could provide a solid foundation for this work. However, it was published in 1993, so the problem
 it solved was memory capacity. Large BDDs had difficulty fitting in main memory (commonly referred to as RAM). The
 paper specifically mentions the Sun SPARCstation 10 workstation, which had 64 MB of RAM. The researchers proposed
@@ -33,11 +34,8 @@ organizing all nodes and hash tables strictly by variable level in contiguous bl
 same level are loaded from disk to main memory, processed, and written back to disk~\cite{bfs-bdd}.
 
 In today's age, even low-end personal laptops have at least 4 GB of RAM, let alone professional workstations used
-for BDD computations, which are equipped with hundreds of GB of main memory. Although memory consumption concerns
-are not frequently addressed at this time, the principles of breadth-first execution have not changed.
-
-% TODO: Maybe relevant:
-% Sølvsten, Steffan Christ, et al. "Adiar binary decision diagrams in external memory." International Conference on Tools and Algorithms for the Construction and Analysis of Systems. Cham: Springer International Publishing, 2022.
+for BDD computations, which are equipped with hundreds of GBs of main memory. Memory consumption concerns
+still do exist~\cite{solvsten2022adiar}, but are much less frequently addressed at this time. Meanwhile, the principles of breadth-first execution have not changed.
 
 
 \section{General ideas}
@@ -48,8 +46,8 @@ Section~\ref{chap:other-impls:oxidd}). Since memory optimizations are taken into
 focus of the work, the shared representation is the more reasonable choice for its memory savings, and its
 implementation is not particularly difficult.
 
-The cornerstone of all data structures is the representation of BDD primitives, such as a Node. Listing~\ref{lst:key-definitions} depicts structures \texttt{NodeId}, \texttt{Variable}, and \texttt{Node}. For
-simplicity's sake, the visibility modifiers and attribute macros are omitted. This representation is inspired by
+The cornerstone of all data structures is the representation of the BDD primitives, such as the Node. Listing~\ref{lst:key-definitions} depicts our structures \texttt{NodeId}, \texttt{Variable}, and \texttt{Node}. For the sake of
+simplicity, the visibility modifiers and attribute macros are omitted. This representation is inspired by
 the LibBdd \footnote{\url{https://github.com/sybila/biodivine-lib-bdd}} library.
 
 \begin{listing}[htbp]
@@ -66,9 +64,9 @@ struct Node {
     \end{minted}
 \end{listing}
 
-Each node has an assigned variable and references to its successors (hereafter referred to as children). Rather
+Each node has an assigned variable and two references to its successors (hereafter referred to as children). Rather
 than direct references, these identifiers act as keys into the library's node hash map. You may notice that
-\texttt{NodeId} and \texttt{Variable} use the \texttt{struct} keyword instead of \texttt{type}. This pattern,
+\texttt{NodeId} and \texttt{Variable} use the \texttt{struct} keyword instead of \texttt{type} (i.e. a type alias). This pattern,
 called Newtype, offers the benefit that the new type can expose a public API that is different from the API of the
 private inner type~\cite[ch. 20]{rust-book}.
 
@@ -96,13 +94,13 @@ Instead of the standard library's \texttt{HashMap}, these two fields use \texttt
 Internally, \texttt{DashMap} partitions the table into independently locked shards, allowing multiple worker
 threads to perform concurrent lookups and insertions without contending on a single global lock. Combined with an
 API that closely mirrors \texttt{std::collections::HashMap}, it provides a straightforward drop-in replacement for
-thread-safe node storage and memoization.
+thread-safe node storage and memoization. Other concurrent hash map implementations, such as \texttt{scc}\footnote{\url{https://crates.io/crates/scc}}, \texttt{papaya}\footnote{\url{https://crates.io/crates/papaya}} and \texttt{flurry}\footnote{\url{https://crates.io/crates/flurry}} were also considered. However, \texttt{DashMap} was ultimately selected due to its balanced performance profile (many other implementations strongly prefer either write or read operations) and simple yet flexible interface.
 
 
 \section{Apply}
 \label{chap:design:apply}
 
-In this section, we will revisit and expand the brief design of an iterative BFS \texttt{apply} covered in
+In this section, we will revisit and expand on the brief design of an iterative BFS \texttt{apply} covered in
 Section~\ref{chap:bdd:apply:iterative}. As already covered, the process is split into the expansion phase and
 reduction phase. During the expansion phase, the diagram is traversed top-down to generate tasks. Each task is a
 pair of nodes from both BDDs. 
@@ -174,7 +172,7 @@ Lines~\ref{alg:design:worker-expand:expand-low-task}~and~\ref{alg:design:worker-
 stored in \texttt{reduce\_tasks} as part of the entry's value on
 Line~\ref{alg:design:worker-expand:reduce-insert}. In practice, the entry is another nested hash table, with the
 key being the task and its value a pair of successor tasks. In short, to construct a node that does not yet exist,
-we must record references to its uncreated child nodes. Terminal nodes do not have a variable assigned, nor any
+we must record references to its future child nodes. Terminal nodes do not have a variable assigned, nor any
 successors, and so on Line~\ref{alg:design:worker-expand:terminals}, these values have the special constant values
 \texttt{TERM\_VAR} and \texttt{TERM\_SUCC}.
 
@@ -186,10 +184,10 @@ successors, and so on Line~\ref{alg:design:worker-expand:terminals}, these value
                 \If{$is\_done$} \label{alg:design:worker-expand:termination}
                     \State \textbf{break}
                 \EndIf
-                \State \textbf{if} $expand\_tasks.empty()$ \textbf{then} \Call{$detect\_termination$}{} \label{alg:design:worker-expand:termination-detection}
+                \State \textbf{if} $expand\_tasks.empty()$ \textbf{then} \Call{$detect\_termination()$}{} \label{alg:design:worker-expand:termination-detection}
                 \State $(node\_a, node\_b) \gets expand\_tasks.pop()$
                 \State $task \gets (node\_a, node\_b)$
-                \If{$node\_a$ is terminal AND $node\_b$ is terminal}
+                \If{$node\_a$ is terminal \textbf{and} $node\_b$ is terminal}
                     \State $reduce\_tasks.insert(TERM\_VAR, task, TERM\_SUCC)$
                     \label{alg:design:worker-expand:terminals}
                     \State \textbf{continue}
@@ -210,7 +208,7 @@ successors, and so on Line~\ref{alg:design:worker-expand:terminals}, these value
                 \State $successors \gets (low\_task, high\_task)$
                 \State $inserted \gets reduce\_tasks.insert(v, task, successors)$
                 \label{alg:design:worker-expand:reduce-insert}
-                \If{$!inserted$} \label{alg:design:worker-expand:skip-duplicate-succesors}
+                \If{\textbf{not} $inserted$} \label{alg:design:worker-expand:skip-duplicate-succesors}
                     \State \textbf{continue}
                 \EndIf
                 \State $expand\_tasks.push(low\_task)$ \label{alg:design:worker-expand:expand-low-task}
@@ -229,8 +227,8 @@ duplicate expansion tasks and waste computation time. For this reason, we skip a
 
 \paragraph{Concurrent queue}
 \label{chap:design:expansion-phase:queue}
-We mentioned that a queue is used to store the expansion tasks. This ensures BFS execution, but it is not strictly
-BFS. In BFS, the diagram nodes are traversed level-by-level, starting with the leftmost node, and the next node is
+We mentioned that a queue is used to store the expansion tasks. This ensures BFS execution, but note that tasks are not processed strictly in
+BFS order. In BFS, the diagram nodes are traversed level-by-level, starting with the leftmost node, and the next node is
 either its rightmost neighbor or the leftmost node of the next level. Because the BDDs are traversed in parallel,
 this introduces a degree of nondeterminism. This neighboring-visit rule is not guaranteed, and enforcing it would
 provide no benefit. As the concrete queue implementation, we use \texttt{SegQueue} from the
@@ -251,7 +249,7 @@ are pushed into the queue in reverse variable ordering, meaning the terminals ar
 variable, and so on in a bottom-up manner. The inner queue contains pairs of tasks and their successor tasks.
 
 Termination detection and synchronization between threads are much simpler during reduction because the task queue
-is finite, so the process continues until all queues are emptied. Algorithm~\ref{alg:design:reduce} removes the
+never grows, so the process continues until all queues are emptied. Algorithm~\ref{alg:design:reduce} removes the
 first item of the queue representing the level. Line~\ref{alg:design:reduce:pop} yields a variable of the given
 level and tasks to reduce. Just like in Algorithm~\ref{alg:design:expand}, a \texttt{workers\_total} number of
 threads is spawned, and each is given the current level's variable, task queue, and the boolean operation applied
@@ -269,7 +267,7 @@ describes the core of the algorithm performed by each thread called on Line~\ref
         \Require $workers\_total$ a number of worker threads to execute tasks
         \Ensure $new\_root$ a root node of the resulting BDD
         \Function{reduce}{$tasks, node\_a, node\_b, workers\_total$}
-            \While{$!tasks.empty()$}
+            \While{\textbf{not} $tasks.empty()$}
                 \State $(variable, task\_queue) \gets tasks.pop()$ \label{alg:design:reduce:pop}
                 \For{$i \gets 1$ \textbf{to} $workers\_total$}
                     \Spawn
@@ -299,7 +297,7 @@ duplicate nodes; therefore, canonical nodes cannot be reliably retrieved via tas
     \caption{Reduce - worker job}\label{alg:design:worker-reduce}
     \begin{algorithmic}[1]
         \Procedure{$worker\_reduce$}{$op, v, tasks$}
-            \While{$!tasks.empty()$}
+            \While{\textbf{not} $tasks.empty()$}
                 \State $(task, successors) \gets tasks.pop()$
                 \If{$task$ is terminal}
                     \State $c \gets op(task)$

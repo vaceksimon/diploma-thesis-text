@@ -5,7 +5,7 @@ To evaluate the performance of our library, we used
 \texttt{criterion}\footnote{\url{https://crates.io/crates/criterion}}, a statistics-driven benchmarking crate for
 Rust that samples execution times across many iterations to detect statistically significant performance regressions.
 For visualizing the resulting distributions, \texttt{crite\-rion} relies on
-\texttt{gnuplot}\footnote{\url{http://gnuplot.info/}}. Using \texttt{criterion}'s parameterized benchmarks, we
+\texttt{gnuplot}.\footnote{\url{http://gnuplot.info/}} Using \texttt{criterion}'s parameterized benchmarks, we
 evaluate the \texttt{apply} algorithm across different numbers of worker threads, collecting multiple execution
 samples per configuration to account for system-induced variance and runtime deviations.
 
@@ -18,7 +18,7 @@ chiplet occurs at low latency via the shared local cache, whereas inter-chiplet 
 central I/O die, resulting in higher latency~\cite{cpu}. This asymmetry is noticeable across higher thread counts in
 our benchmarks.
 
-The benchmarking suite uses the dataset from Binary Decision Diagrams on Modern Hardware\cite{dataset}, matching our
+The benchmarking suite uses the dataset from ``Binary Decision Diagrams on Modern Hardware''~\cite{dataset}, matching our
 testing setup. To evaluate parallel scaling, we hypothesized that adding worker threads would reduce execution time,
 yielding greater speedups for larger BDDs. Because task count and subgraph balance also affect parallel efficiency,
 we grouped the BDD pairs into four decimal orders of magnitude: thousands, tens of thousands, hundreds of thousands,
@@ -171,7 +171,7 @@ $2.04\times$ for $S_4$.
 The greatest measured speedup occurs for $S_4$. To verify that this result is not a statistical fluke, Criterion also
 generates a violin plot of the measured execution times (see Figure~\ref{fig:benches:violin}). A violin plot is a
 chart that shows the relationship between function/parameter and iteration time. The thickness of the shaded region
-indicates the probability that a measurement of the given function/parameter would take a particular length of time.
+indicates the observed probability that a measurement of the given function/parameter would take a particular length of time.
 
 \begin{figure}[htbp]
   \centering
@@ -181,7 +181,7 @@ indicates the probability that a measurement of the given function/parameter wou
 \end{figure}
 
 While comparing our implementation against established BDD libraries is outside the scope of this thesis, we can
-briefly discuss our fastest case --- $S_4$, which reached $4,366.7 \pm 21.62$~ms at 6 threads --- using published
+briefly discuss our test case with greatest scaling --- $S_4$, which reached $4,366.7 \pm 21.62$~ms at 6 threads --- using published
 benchmark results for this dataset~\cite{dataset}. The authors of the paper evaluated CUDD, Sylvan, and LibBDD using
 3 samples per BDD pair across 4 sets of hardware, including an \mbox{8-core} AMD Ryzen 5800X with 128 GiB of RAM.
 This processor comes from the same AMD Zen lineage, two generations prior to our test hardware. On that setup, CUDD

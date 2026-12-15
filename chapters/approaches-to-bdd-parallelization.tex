@@ -2,22 +2,22 @@
 \label{chap:other-impls}
 
 In this chapter, we will go over existing BDD libraries that use parallel execution of the \texttt{apply} operation.
-We will explore their design and implementation and assess their strengths and weaknesses. The most prominent BDD
-libraries are in Table~\ref{tab:bdd-libraries}. All of these libraries are written in low-level programming languages
---- either C or Rust. Only the last two of all the listed libraries implement parallelism: OxiDD and Sylvan. An
+We will explore their design and implementation and assess their strengths and weaknesses. The BDD
+libraries most relevant for this Thesis are in Table~\ref{tab:bdd-libraries}. All of these libraries are written in low-level programming languages
+--- either C or Rust. Only the last two listed libraries implement parallelism: OxiDD and Sylvan. An
 overview of both these libraries is presented in the following sections. %% TODO add versions of the libraries I'm discussing
 
 \begin{table}[htbp]
-  \begin{tabularx}{\textwidth}{llX}
+  \begin{tabularx}{\textwidth}{lllX}
     \toprule
-    Library & Language & Parallel? \\
+    Library & Reference & Language & Parallel? \\
     \midrule
-    CUDD              & C    & No  \\
-    BuDDy             & C    & No  \\
-    biodivine-lib-bdd & Rust & No  \\
-    Ruddy             & Rust & No  \\
-    OxiDD             & Rust & Yes \\
-    Sylvan            & C    & Yes \\
+    CUDD & \cite{cudd_2015}              & C    & No  \\
+    BuDDy & \cite{buddy}             & C    & No  \\
+    biodivine-lib-bdd & \cite{aeon} & Rust & No  \\
+    Ruddy & \cite{ruddy}             & Rust & No  \\
+    OxiDD & \cite{oxidd}             & Rust & Yes \\
+    Sylvan & \cite{sylvan}            & C    & Yes \\
     \bottomrule
   \end{tabularx}
   \caption{Popular BDD libraries}
@@ -29,7 +29,7 @@ overview of both these libraries is presented in the following sections. %% TODO
 \label{chap:other-impls:oxidd}
 
 OxiDD presents itself as a Decision Diagram framework rather than a library. It focuses on safety, concurrency, and
-modularity, and provides powerful abstractions to support its extensibility~\cite{oxidd}. The modular architecture
+modularity, and provides powerful abstractions that enable extensibility~\cite{oxidd}. The modular architecture
 means that the implementation is split into multiple crates\footnote{Crates are the fundamental compilation unit of
 Rust code, and can be seen as libraries or projects~\cite[keyword.crate]{rust-docs}.} within the same project. Each
 crate exposes part of the public API that can be reimplemented to, for example, support another BDD type --- such as
@@ -44,8 +44,7 @@ DDs~\cite{oxidd}. To use OxiDD as a full-fledged library with a default implemen
 The most significant data structure of the framework is the \texttt{Manager} implemented in the
 \texttt{manager-index} and \texttt{manager-pointer} crates. It stores all nodes of a DD and ensures their uniqueness
 via a unique table~\cite{oxidd}. The difference between these two crates is that \texttt{manager-index} uses 32-bit
-unsigned integers to represent edges. The latter offers more flexibility if 32 bits are not enough and nodes are
-referenced by pointers. Listing~\ref{lst:manager-struct} defines the \texttt{Manager} structure, whose key fields are
+unsigned integers to represent edges, while the  \texttt{ma\-na\-ger-po\-int\-er} uses pointers, which are typically 64-bit values. The latter offers more flexibility if 32 bits are not enough. Listing~\ref{lst:manager-struct} defines the \texttt{Manager} structure, whose key fields are
 examined below.
 
 
@@ -77,15 +76,15 @@ order heuristic~\cite{oxidd}.}. To maintain synchronization between levels and a
 holds a \texttt{var\_level\_map}. The \texttt{RawTable} is a custom-implemented OxiDD hash table. However, it does not
 hold the nodes directly; rather, it holds node IDs --- references to the node store.
 
-The node store contains all nodes of a BDD. Without delving into much detail, the node representation consists of
+The node store contains all nodes of a BDD. Without delving into too much detail, the node representation consists of
 references to the low and high successors, the level, and a reference counter. To avoid out-of-memory errors, OxiDD
 implements garbage collection. The reference counter is used for this exact reason --- only unreferenced nodes are
-marked for removal. Garbage collection is an exhaustive operation, so it is delayed as long as possible. It is
-executed only if all free space in the node store is depleted, during variable reordering, or manually.
+marked for removal. Garbage collection is an expensive operation, so it is delayed as long as possible. It is
+executed only if all the free space in the node store is depleted, during variable reordering, or manually.
 
-It is important to mention that OxiDD utilizes a \textit{shared representation}. When a single BDD represents
-multiple Boolean functions via multiple root handles, it is a shared representation. In a \textit{split
-representation}, each function has a separate OBDD, and each graph has a single root~\cite{bdds, bfs-bdd, bdds-older}.
+It is important to mention that OxiDD utilizes a \textit{shared BDD representation}. This is when a single BDD represents
+multiple Boolean functions via multiple root handles into the same node store. Meanwhile, in a \textit{split
+representation}, each function has a completely separate OBDD, and each graph has a single root~\cite{bdds, bfs-bdd, bdds-older}.
 
 Finally, the \texttt{apply} operation. OxiDD uses recursion with a task-based work-stealing architecture. Up to a
 certain recursion threshold, tasks are split among the worker threads. After the limit is reached, a single-threaded
@@ -98,13 +97,13 @@ During the execution of the operation, all threads regularly require exclusive a
 These are:
 
 \begin{itemize}
-    \item node store
-    \item unique table
-    \item apply cache
+    \item the node store,
+    \item the unique table,
+    \item and the apply cache.
 \end{itemize}
 
 To avoid a synchronization bottleneck in the node store, OxiDD maintains it in a shared state across all threads.
-Before the operation begins, each thread is given a local portion of the store. Only after the thread fully fills it
+Before the operation begins, each thread is given a local portion of the store. Only after the thread fully fills it,
 is this local store moved to the shared state and receives a new empty slot. The unique table that holds the node IDs
 for the node store has a Mutex per BDD level. Lock-free hash tables with atomic operations enable multiple threads to
 read and write simultaneously. In this case, the Mutex is used to lock the entire level while the table is grown on
@@ -126,7 +125,7 @@ The Sylvan library is a high-performance C library for BDD manipulation. Its arc
 subsection. Sylvan also utilizes a work-stealing parallel framework, C-written \texttt{Lace}
 \footnote{\url{https://trolando.github.io/lace}} based around a concurrent task deque which minimizes interactions
 between workers and with the shared memory~\cite{sylvan, sylvan-thesis}. The \texttt{apply} operation is also
-executed recursively in parallel, but because task creation overhead is negligible, Sylvan does not need an explicit
+executed recursively in parallel, but because task creation overhead is negligible (thanks to \texttt{Lace}), Sylvan does not need an explicit
 recursion-depth cutoff as OxiDD does.
 
 Unlike OxiDD, which uses two data structures for node handling, the unique table and node store, Sylvan uses a single

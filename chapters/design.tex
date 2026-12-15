@@ -161,7 +161,7 @@ Algorithm~\ref{alg:design:worker-expand}.
 
 A simplified version, from the perspective of thread synchronization, of the worker job is shown in
 Algorithm~\ref{alg:design:worker-expand}. It loops indefinitely until a flag \texttt{is\_done} is set to
-\texttt{true} (Line~\ref{alg:design:worker-expand:termination}) by the call to the \texttt{detect\_ter\-mination} %% TODO overflown
+\texttt{true} (Line~\ref{alg:design:worker-expand:termination}) by the call to the \texttt{detect\_ter\-mination} 
 function on Line~\ref{alg:design:worker-expand:termination-detection}. The full definition
 of termination detection is covered in Section~\ref{chap:impl:termination-detection}. Only a few adjustments are
 made to the core algorithm from Section~\ref{chap:bdd:apply}.

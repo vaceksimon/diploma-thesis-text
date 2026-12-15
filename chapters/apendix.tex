@@ -1,0 +1,84 @@
+\chapter{Structure of the Submitted Implementation}
+\label{app:implementation}
+
+The electronic archive attached to this thesis contains the complete source code, test suite, benchmark harnesses,
+sample datasets, and raw measurement outputs for the parallel breadth-first BDD \texttt{apply} implementation. 
+
+
+\section{Directory Layout}
+
+The archive is organized as a standard Cargo workspace with the following structure:
+
+\begin{minted}[fontsize=\small]{text}
+.
+|-- src/              Library source code
+|   |-- lib.rs        Crate root;re-exports the modules below
+|   |-- sequential/   Single-threaded DFS BDD implementation
+|   |-- parallel/     Multi-threaded BFS BDD implementation
+|   '-- test_utils/   Shared helpers for tests and benchmarks
+|-- benches/          Criterion benchmarks
+|-- bench-results/    Saved benchmark outputs
+'-- test-data/        Serialized sample BDD inputs
+\end{minted}
+
+
+\subsection{Library Modules (\texttt{src/})}
+
+Both the sequential (\texttt{src/sequential/}) and the parallel implementation (\texttt{src/parallel/}) share an identical internal layout:
+
+\begin{itemize}
+    \item \texttt{mod.rs} --- Core data types (\texttt{Bdd}, \texttt{Node}, \texttt{NodeId}, and \texttt{Variable}).
+    \item \texttt{apply.rs} --- Implementation of the \texttt{apply} operation.
+    \item \texttt{graph.rs} --- Node storage management and graph-level operations.
+    \item \texttt{common.rs} --- Shared constants and utility methods on core types.
+    \item \texttt{comparison\_tests.rs} --- Integration tests comparing results against the reference implementations.
+\end{itemize}
+
+The \texttt{src/test\_utils/} module provides utilities for loading binary BDDs from \texttt{test-data/} and
+converting structures to and from \texttt{biodivine-lib-bdd}. It is partitioned into \texttt{sequential/} and
+\texttt{parallel/} submodules mirroring the main library.
+
+
+\subsection{Benchmarks and Data (\texttt{benches/}, \texttt{bench-results/}, \texttt{test-data/})}
+
+\begin{itemize}
+    \item \texttt{benches/} contains Criterion benchmarks evaluating scaling behavior across BDD pairs of varying
+        sizes, with shared setup logic in \texttt{benches/common/mod.rs}.
+    \item \texttt{test-data/} stores serialized BDD inputs in binary format, named according to their node counts.
+    \item \texttt{bench-results/} archives the measurement outputs discussed in Chapter~\ref{chap:benchmarks}.
+\end{itemize}
+
+
+\section{Building and Running}
+
+Compiling and running the project requires a Rust toolchain (\texttt{rustc} and \texttt{cargo}, version 1.89.0 or
+newer). Generating plots during benchmarking additionally requires \texttt{gnuplot}.
+
+
+\subsection{Compilation and Verification}
+
+From the root directory of the extracted archive, build the crate and execute the unit and integration test suites via:
+
+\begin{minted}{sh}
+cargo build --release
+cargo test
+\end{minted}
+
+
+\subsection{Executing Benchmarks}
+
+Before running the benchmarks, configure the desired worker thread counts directly in the corresponding benchmark
+source files under \texttt{benches/}. Because the larger benchmarks can take several hours to complete, running
+individual targets is recommended over invoking \texttt{cargo bench} globally:
+
+\begin{minted}{sh}
+cargo bench --bench 1k_scaling_benchmark
+cargo bench --bench 10k_scaling_benchmark
+cargo bench --bench 100k_scaling_benchmark
+cargo bench --bench 1m_scaling_benchmark
+cargo bench --bench unproportional_results_benchmark
+\end{minted}
+
+Criterion prints statistical summaries to standard output and writes HTML reports and plots to
+\texttt{target/criterion/report/index.html} (or \texttt{target/criterion/\textit{<benchmark-name>}/report/index.html}
+for individual runs).
